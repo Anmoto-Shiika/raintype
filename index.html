@@ -129,8 +129,12 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 .q.cq i.f{background:#ff9fbd;border-color:#ff9fbd}
 .shk{animation:shk .25s}
 @keyframes shk{25%{transform:translateX(-6px)}60%{transform:translateX(5px)}}
-.cd{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5}
-.cd b{font-family:"Roboto Mono";font-weight:600;font-size:clamp(80px,12vw,140px);color:var(--caret);text-shadow:0 6px 0 #0b0c10}
+.cd{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:30;background:rgba(21,23,28,0);transition:background .25s}
+.cd.on{background:rgba(21,23,28,.78);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.cd b{display:grid;place-items:center;width:128px;height:128px;border-radius:30px;background:var(--p1);border:2px solid var(--line);font:500 64px/1 "Roboto Mono",monospace;color:var(--ink);font-variant-numeric:tabular-nums;animation:cdpop .32s cubic-bezier(.2,.9,.3,1.25)}
+.cd b::after{content:"";position:absolute;width:132px;height:132px;border-radius:32px;border:2px solid var(--caret);opacity:0;animation:cdring .9s ease-out}
+@keyframes cdpop{0%{transform:scale(.86);opacity:.2}100%{transform:scale(1);opacity:1}}
+@keyframes cdring{0%{opacity:.85;transform:scale(1)}100%{opacity:0;transform:scale(1.25)}}
 .pace{width:min(360px,60%);height:6px;margin:-2px auto 4px;border-radius:3px;background:var(--cpu);overflow:hidden;opacity:.85}
 .pace i{display:block;height:100%;width:50%;background:var(--you);transition:width .4s}
 .vig{position:fixed;inset:0;pointer-events:none;z-index:4;transition:box-shadow .4s}
@@ -139,16 +143,16 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 @keyframes vp{to{box-shadow:inset 0 0 120px 26px rgba(255,40,60,.3)}}
 /* チャージ線：帯の幅の42%〜58%。区切り線（減り始め）は常に中央＝カーソルの真上 */
 .cl{position:relative;height:7px;margin:2px 0}
-.cl.you{margin:20px 0 -10px}
+.cl.you{margin:20px 0 -3px}
 /* チャージの線の上に miss 用のすき間 */
 .cl.cpu{margin-top:22px}
 /* 届く攻撃の数と残り時間：線の左の空きに重ねて置き、レイアウトを動かさない */
 /* 届く攻撃の札：かけら。自分はチャージの線の左、相手は相手の線の右（中央をはさんで対角） */
 .cl .inc{position:absolute;top:50%;transform:translateY(-50%);width:auto;min-height:0;z-index:4;display:flex;flex-direction:column;gap:4px;line-height:0}
 .cl #incP{right:calc(58% + 12px);align-items:flex-end}
-/* チャージ倍率：線の右。×1.0のときは控えめ、上がると黄色 */
+/* チャージ倍率：線の右。×1.0のときは控えめ、上がると白 */
 .cl .mx{position:absolute;left:calc(58% + 12px);top:50%;transform:translateY(-50%);font:400 15px/1 "Lexend Deca",sans-serif;color:var(--dim);white-space:nowrap}
-.cl .mx.hi{color:var(--caret)}
+.cl .mx.hi{color:var(--ink)}
 .cl .mx{font-size:14px}
 .cl #incC{left:calc(58% + 12px);align-items:flex-start}
 .cl .inc .cks{display:flex;gap:3px}
@@ -175,11 +179,11 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 .drop{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:2px;background:#c9ced8;pointer-events:none;z-index:6}
 .cl::before{content:"";position:absolute;left:42%;right:42%;top:0;bottom:0;border-radius:4px;background:#0e1014}
 .cl>i,.cl>b,.cl .fl,.cl .gh{position:absolute;top:0;bottom:0;display:block}
-.cl>i{background:var(--caret);border-radius:4px 0 0 4px;transition:width .12s}
-.cl.cpu>i{background:#b8962c}
+.cl>i{background:var(--you);border-radius:4px 0 0 4px;transition:width .12s}
+.cl.cpu>i{background:var(--cpu)}
 /* 区切りを超えた分は「蒸発していく」：先に向かって薄れ、ゆっくり明暗する */
-.cl>b{background:linear-gradient(90deg,var(--caret),rgba(255,210,63,.06));border-radius:0 4px 4px 0;animation:evap 1.4s ease-in-out infinite}
-.cl.cpu>b{background:linear-gradient(90deg,#b8962c,rgba(184,150,44,.06))}
+.cl>b{background:linear-gradient(90deg,var(--you),rgba(76,201,240,.06));border-radius:0 4px 4px 0;animation:evap 1.4s ease-in-out infinite}
+.cl.cpu>b{background:linear-gradient(90deg,var(--cpu),rgba(255,93,143,.06))}
 @keyframes evap{0%,100%{opacity:.6}50%{opacity:.95}}
 .cl em{position:absolute;left:50%;width:4px;margin-left:-2px;top:-3px;bottom:-9px;border-radius:2px;background:var(--ink);z-index:3}
 .cl.cpu em{top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;background:var(--sub)}
@@ -376,12 +380,15 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 
 <style>
 #fx{position:fixed;inset:0;pointer-events:none;z-index:20}
+#fxc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:19}
+@keyframes flinch{0%{transform:translate(0,0)}20%{transform:translate(-2px,-4px)}45%{transform:translate(2px,-2px)}70%{transform:translate(-1px,-1px)}100%{transform:translate(0,0)}}
+.flinch{animation:flinch .4s ease-out}
 .bolt{position:absolute;margin:-9px 0 0 -9px;border-radius:50%}
 .piece{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:6}
 .pop{position:absolute;transform:translate(-50%,-50%);font-family:"Roboto Mono",monospace;font-weight:600;font-size:22px;white-space:nowrap;text-shadow:0 2px 0 #0b0c10}
 .pop.big{font-size:30px}
 </style>
-<div id="fx"></div>
+<canvas id="fxc" aria-hidden="true"></canvas><div id="fx"></div>
 
 <script>
 {
@@ -404,8 +411,16 @@ const A={c:null,
  t(f,d,type='sine',v=.05,f2){if(!this.c)return;const c=this.c,o=c.createOscillator(),g=c.createGain(),n=c.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(c.destination);o.start(n);o.stop(n+d+.02)},
  click(){if(D.click)this.t(1800+Math.random()*200,.02,'square',.012)},
  charge(n){if(D.sfx)this.t(520+Math.min(n,30)*22,.06,'triangle',.022)},
- fire(p){if(D.sfx){this.t(300,.25,'sawtooth',.04,1400);if(p>40)this.t(150,.35,'square',.03,900)}},
- cancel(){if(D.sfx){this.t(1250,.08,'square',.03);this.t(1700,.12,'triangle',.035)}},
+ /* water sounds: tt = tone with a soft attack (optional delay), nz = filtered noise */
+ tt(f1,f2,dur,g,type='sine',dl=0){if(!this.c)return;const c=this.c,o=c.createOscillator(),gn=c.createGain(),t=c.currentTime+dl;o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(g,t+.006);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(gn).connect(c.destination);o.start(t);o.stop(t+dur+.02)},
+ nz(dur,f,q,g,type='bandpass',dl=0,f2){if(!this.c)return;const c=this.c,t=c.currentTime+dl,b=c.createBuffer(1,Math.max(1,c.sampleRate*dur|0),c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);fl.Q.value=q;const gn=c.createGain();gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(g,t+.012);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl).connect(gn).connect(c.destination);s.start(t);s.stop(t+dur+.02)},
+ thump(tier,v){if(tier<1)return;this.tt(150,55,.22+tier*.1,(.22+tier*.16)*v);if(tier===2)this.nz(.3,260,.7,.22*v,'lowpass')},
+ /* fire: one small "po" per drop, plus a low thump for bigger shots */
+ fire(tier,v=1){if(!D.sfx)return;const n=[2,4,7][tier];for(let i=0;i<n;i++)this.tt(420+Math.random()*160,1250+Math.random()*350,.07,.2*v,'sine',i*.035);this.thump(tier,v)},
+ /* landing (attacks and rain): small bubbles popping ("chapu") */
+ splash(tier,v=1){if(!D.sfx)return;const n=2+tier*2;for(let i=0;i<n;i++){const f=650+Math.random()*700;this.tt(f,f*(1.8+Math.random()*.6),.035+Math.random()*.02,(.09+tier*.02)*v,'sine',i*(.018+Math.random()*.03))}this.nz(.05,2500,.8,.04*v,'highpass');if(tier===2){this.tt(95,42,.4,.26*v);this.nz(.3,300,.7,.16*v,'lowpass')}},
+ rain(){if(D.sfx)this.splash(0,.3)},
+ cancel(tier=1){if(D.sfx){this.tt(1900,1250,.12,.07+tier*.03,'triangle');this.splash(tier,.8)}},
  land(){if(D.sfx)this.t(120,.25,'sine',.1,55)},
  miss(){if(D.sfx)this.t(180,.14,'sawtooth',.04)},
  pace(){if(D.sfx){[660,880,1100].forEach((f,i)=>setTimeout(()=>this.t(f,.09,'triangle',.035),i*70))}},
@@ -465,12 +480,81 @@ function rainWord(S){
  // 長いしずく（C2）。一定の速さで落ちる。嵐のあいだは斜めに降り、着地のしぶきが大きい
  const st=g.storm,dx=st?H*.28:0,ang=st?-Math.atan2(dx,H)*180/Math.PI:0;
  const d=document.createElement('div');d.className='rain'+(st?' st':'');
- d.innerHTML=`<svg width="10" height="38" viewBox="0 0 10 38" style="transform:rotate(${ang}deg)"><path d="M5 0C6.2 18 9 26 9 32A4 4 0 0 1 1 32C1 26 3.8 18 5 0Z" fill="url(#rdg)"/></svg>`;
+ d.innerHTML=`<svg width="10" height="38" viewBox="0 0 10 38" style="transform:rotate(${ang}deg);transform-origin:50% 86%"><path d="M5 15.6Q4 25.1 .8 28.9A4.2 4.2 0 1 0 9.2 28.9Q6 25.1 5 15.6Z" fill="#a8cdee"/></svg>`;
  d.style.left=x+'px';d.style.top=y+'px';fx.appendChild(d);
  d.animate([{transform:`translate(${-dx}px,${-H}px)`,opacity:0},{transform:`translate(${-dx*.92}px,${-H*.92}px)`,opacity:1,offset:.08},{transform:'translate(0,0)',opacity:1}],{duration:RAIN_T*1000,easing:'linear'}).onfinish=()=>{
-  d.remove();if(G!==g||g.over)return;addDebt(S,false);drawRow(S);splash(x,y,st);};
+  d.remove();if(G!==g||g.over)return;addDebt(S,false);drawRow(S);FX.paint(x-cell/2,x+cell/2,'#a8cdee',.55);A.rain();};
 }
 
+/* ===== fire / landing / block effects on one overlay canvas =====
+   Drops fly from the shooter's charge line to where the attack will land; on arrival that stretch of the gauge is
+   painted in the shooter's colour for a moment. Blocking: drops hit the incoming tide, which is repainted in the
+   blocker's colour from the far end back to the surface. Bigger attacks: more drops, a push of the gauge, a shake. */
+const tierOf=w=>w<5?0:w<10?1:2;
+function fxPendSnap(S){const r=rect('#tw'),u=r.width/(MAXQ*2),cap=MAXQ-Math.min(MAXQ,debt(S)),ks=chunkList(S,cap,0);
+ const tip=S.isP?r.left+(MAXQ-cap)*u:r.right-(MAXQ-cap)*u,dir=S.isP?1:-1;
+ return {tip,dir,u,top:r.top,h:r.height,tot:ks.reduce((a,k)=>a+k.w,0),fill:ks.length?ks[0].e*ks[0].w:0,ends:ks.filter(k=>k.pv>0).map(k=>k.a+k.w)}}
+const FX={c:null,x:null,dpr:1,drops:[],paints:[],ghosts:[],run:false,
+ init(){if(this.c)return;this.c=$('#fxc');if(!this.c)return;this.x=this.c.getContext('2d');this.size();addEventListener('resize',()=>this.size())},
+ size(){if(!this.c)return;const d=this.dpr=Math.min(2,devicePixelRatio||1);this.c.width=innerWidth*d;this.c.height=innerHeight*d},
+ col(S){return S.isP?'#4cc9f0':'#ff5d8f'},
+ off(){return RM||!this.c||!document.body.animate},
+ start(){if(!this.run){this.run=true;requestAnimationFrame(t=>this.tick(t))}},
+ now(){return performance.now()/1000},
+ lineFlash(S){const e=$(S.isP?'#clP':'#clC');if(!e||RM||!e.animate)return;e.animate([{filter:'brightness(1.9)'},{filter:'brightness(1)'}],{duration:220,easing:'ease-out'})},
+ lineX(S){const r=rect(S.isP?'#clP':'#clC');return [r.left+r.width*.42+8,r.left+r.width*.58-8,r.top+r.height/2]},
+ seg(O,startW,w){const r=rect('#tw'),u=r.width/(MAXQ*2),cap=MAXQ-Math.min(MAXQ,debt(O)),s=Math.min(startW,cap),e=Math.min(startW+w,cap);
+  let a,b;if(O.isP){const tip=r.left+(MAXQ-cap)*u;a=tip+s*u;b=tip+e*u;if(b-a<3){b=r.left+r.width/2-1;a=b-3}}
+  else{const tip=r.right-(MAXQ-cap)*u;a=tip-e*u;b=tip-s*u;if(b-a<3){a=r.left+r.width/2+1;b=a+3}}
+  return [a,b,r]},
+ shoot(S,O,startW,w){this.init();const tier=tierOf(w);A.fire(tier,S.isP?1:.45);if(this.off())return;
+  const [a,b,r]=this.seg(O,startW,w),[l0,l1,ly]=this.lineX(S),n=[2,4,7][tier],rad=4.2,t0=this.now(),col=this.col(S);
+  for(let i=0;i<n;i++){const x0=l0+Math.random()*(l1-l0),tx=a+Math.random()*(b-a),first=i===0,last=i===n-1;
+   this.drops.push({x0,y0:ly,cx:(x0+tx)/2+(Math.random()-.5)*60,cy:r.top-70-Math.random()*25,x1:tx,y1:r.top+r.height/2,t0:t0+i*.035,dur:.5,r:rad,col,
+    on:()=>{if(first)this.paint(a,b,col,1);if(last)this.arrive(S,O,tier)}})}
+  this.start()},
+ arrive(S,O,tier){A.splash(tier,S.isP?1:.7);if(this.off())return;
+  const dir=O.isP?-1:1;if(tier>=1){const k=tier===1?5:9;for(const el of [$('#tug'),$('#tri')])el&&el.animate([{transform:'translateX(0)'},{transform:`translateX(${dir*k}px)`,offset:.3},{transform:'translateX(0)'}],{duration:300,easing:'ease-out'})}
+  if(tier===2){const st=$('.stage');st&&st.animate([{transform:'translate(0,0)'},{transform:'translate(-5px,3px)'},{transform:'translate(4px,-4px)'},{transform:'translate(-3px,2px)'},{transform:'translate(0,0)'}],{duration:350,easing:'ease-out'});
+   const r=rect('#tw');this.paints.push({x0:O.isP?r.left:r.left+r.width/2,x1:O.isP?r.left+r.width/2:r.right,col:'#ffffff',a:.3,t0:this.now(),dur:.35});
+   const tp=$(O.isP?'#tapeP':'#tapeC');if(tp){tp.classList.remove('flinch');void tp.offsetWidth;tp.classList.add('flinch')}}
+  this.start()},
+ paint(x0,x1,col,a){this.init();if(this.off())return;this.paints.push({x0,x1,col,a,t0:this.now(),dur:.45});this.start()},
+ /* S blocked part of what was coming at it: before/after = snapshots of S's incoming chunks */
+ block(S,before,after,words){this.init();const tier=tierOf(words);
+  const t0=this.now();setTimeout(()=>A.cancel(tier),330);if(this.off()||!before)return;
+  const {tip,dir,u,top,h}=before,w0=after?after.tot:0,w1=before.tot,X=v=>tip+dir*v*u,col=this.col(S);
+  const g={tip,dir,u,top,h,w0,w1,fill:before.fill,ends:before.ends.filter(e=>e>w0),t0,hit:t0+.33,end:t0+.65,col,tide:S.isP?'#a8748d':'#4c95b8',tri:S.isP?TRI_IN:TRI_OUT};
+  this.ghosts.push(g);
+  const [l0,l1,ly]=this.lineX(S),n=[2,4,7][tier],rad=4.2,xa=Math.min(X(w0),X(w1)),xb=Math.max(X(w0),X(w1));
+  for(let i=0;i<n;i++){const x0=l0+Math.random()*(l1-l0),tx=xa+Math.random()*Math.max(3,xb-xa);
+   this.drops.push({x0,y0:ly,cx:(x0+tx)/2,cy:top-45,x1:tx,y1:top+h/2,t0:t0+i*.03,dur:.3,r:rad,col})}
+  setTimeout(()=>{if(tier>=1){const k=tier===1?5:9,d=S.isP?1:-1;for(const el of [$('#tug'),$('#tri')])el&&el.animate([{transform:'translateX(0)'},{transform:`translateX(${d*k}px)`,offset:.3},{transform:'translateX(0)'}],{duration:300,easing:'ease-out'})}
+   if(tier===2){const st=$('.stage');st&&st.animate([{transform:'translate(0,0)'},{transform:'translate(-4px,2px)'},{transform:'translate(3px,-3px)'},{transform:'translate(0,0)'}],{duration:300,easing:'ease-out'})}},330);
+  this.start()},
+ tick(){const x=this.x,d=this.dpr,t=this.now();x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,innerWidth,innerHeight);
+  const ease=k=>1-Math.pow(1-Math.min(1,Math.max(0,k)),3),r=rect('#tw');
+  /* paints and block ghosts live inside the gauge */
+  x.save();x.beginPath();x.roundRect(r.left,r.top,r.width,r.height,8);x.clip();
+  for(const p of this.paints){const k=(t-p.t0)/p.dur;if(k<0||k>1)continue;x.globalAlpha=p.a*.9*(1-k);x.fillStyle=p.col;x.fillRect(p.x0,r.top,p.x1-p.x0,r.height)}
+  x.globalAlpha=1;
+  for(const g of this.ghosts){if(t>g.end)continue;const X=v=>g.tip+g.dir*v*g.u;
+   /* the cancelled part of the tide, as it looked when the shot was fired */
+   if(g.fill>g.w0){const a=X(g.w0),b=X(Math.min(g.fill,g.w1));x.fillStyle=g.tide;x.fillRect(Math.min(a,b),r.top,Math.abs(b-a),r.height)}
+   if(t>g.hit){const k=ease((t-g.hit)/.32),far=X(g.w1),near=X(g.w0),cur=far+(near-far)*k;x.fillStyle=g.col;x.fillRect(Math.min(far,cur),r.top,Math.abs(cur-far),r.height)}}
+  x.restore();
+  for(const g of this.ghosts){if(t>g.end)continue;const s=t>g.end-.15?(g.end-t)/.15:1;x.fillStyle=g.tri;
+   for(const e of g.ends){const px=g.tip+g.dir*e*g.u,w=6*s,h=9*s;x.beginPath();x.moveTo(px-w,r.top-1-h);x.lineTo(px+w,r.top-1-h);x.lineTo(px,r.top-1);x.fill();
+    x.beginPath();x.moveTo(px-w,r.bottom+1+h);x.lineTo(px+w,r.bottom+1+h);x.lineTo(px,r.bottom+1);x.fill()}}
+  /* drops: teardrops in the shooter's colour */
+  for(const p of this.drops){if(t<p.t0)continue;const k=Math.min(1,(t-p.t0)/p.dur),u=1-k;
+   if(k>=1&&!p.done){p.done=true;p.on&&p.on();continue}
+   const px=u*u*p.x0+2*u*k*p.cx+k*k*p.x1,py=u*u*p.y0+2*u*k*p.cy+k*k*p.y1,vx=2*u*(p.cx-p.x0)+2*k*(p.x1-p.cx),vy=2*u*(p.cy-p.y0)+2*k*(p.y1-p.cy),R=p.r;
+   x.save();x.translate(px,py);x.rotate(Math.atan2(vy,vx));x.beginPath();x.moveTo(-2.7*R,0);x.quadraticCurveTo(-R,-1.02*R,0,-R);x.arc(0,0,R,-Math.PI/2,Math.PI/2);x.quadraticCurveTo(-R,1.02*R,-2.7*R,0);x.closePath();x.fillStyle=p.col;x.fill();x.restore()}
+  this.drops=this.drops.filter(p=>!p.done);this.paints=this.paints.filter(p=>t-p.t0<p.dur);this.ghosts=this.ghosts.filter(g=>t<=g.end);
+  if(this.drops.length||this.paints.length||this.ghosts.length)requestAnimationFrame(()=>this.tick());else{x.clearRect(0,0,innerWidth,innerHeight);this.run=false}},
+ clear(){this.drops=[];this.paints=[];this.ghosts=[]}
+};
 function splash(x,y,big){
  if(RM||!document.body.animate)return;const e=document.createElement('div');e.className='splash';e.style.left=x+'px';e.style.top=(y-6)+'px';fx.appendChild(e);
  e.animate([{transform:'scale(.3)',opacity:.9},{transform:`scale(${big?2.2:1.4})`,opacity:0}],{duration:big?420:320,easing:'ease-out'}).onfinish=()=>e.remove();
@@ -512,7 +596,7 @@ function sky(dt){
   X.restore()}
 }
 function newMatch(tut){
- A.init();layoutGame();requestAnimationFrame(()=>requestAnimationFrame(layoutGame));
+ A.init();FX.init();FX.clear();cdReset();layoutGame();requestAnimationFrame(()=>requestAnimationFrame(layoutGame));
  const lv=LV[D.lv];
  G={lv,rng:mulberry(Math.random()*1e9|0),seq:[],t:0,count:tut?0:3,over:false,supT:0,warnT:0,storm:false};
  hideTut();$('#tri')&&($('#tri').innerHTML='');
@@ -552,12 +636,15 @@ function confirm(S){
 function fire(S){
  if(S.charge<=0)return;
  const O=opp(S);let p=Math.round(S.charge),off=0;
+ const before=S.pend.length?fxPendSnap(S):null;
  S.charge=0;S.chain=0;S.fires++;
  while(p>0&&S.pend.length){const x=S.pend[0],u=Math.min(p,x.p);x.p-=u;p-=u;off+=u;if(x.p<=0)S.pend.shift()}
- if(off){S.offs+=off;pop(S.isP?'#tlP':'#tlC',`blocked ${landWords(off)}`,'#cfd5e0');A.cancel()}
+ FX.lineFlash(S);
+ if(off){if(p<=0)A.fire(tierOf(landWords(off)),S.isP?1:.45);S.offs+=off;pop(S.isP?'#tlP':'#tlC',`blocked ${landWords(off)}`,'#cfd5e0');FX.block(S,before,fxPendSnap(S),landWords(off))}
  if(p>0){
+  const start=visW(O);
   const it={p,t:PEND,born:G.t,arrived:false};O.pend.push(it);S.sent+=landWords(p);S.maxFire=Math.max(S.maxFire,landWords(p));
-  bolt(S,O,p,it);if(S.isP||true)A.fire(p);
+  bolt(S,O,p,it);FX.shoot(S,O,start,landWords(p));
   if(landWords(p)>=10)pop(O.isP?'#tlP':'#tlC',`${landWords(p)}-word attack`,O.isP?TRI_IN:TRI_OUT,'strong');
  }
 }
@@ -635,7 +722,7 @@ class Bot{
 
 /* ===== loop ===== */
 function update(dt){
- if(G.count>0){G.count-=dt;$('#cd').innerHTML=G.count>0?`<b>${Math.ceil(G.count)}</b>`:'';return}
+ if(G.count>0){G.count-=dt;const cd=$('#cd'),n=G.count>0?Math.ceil(G.count):0;if(cd._n!==n){cd._n=n;cd.innerHTML=n?`<b>${n}</b>`:'';cd.classList.toggle('on',n>0)}return}
  if(G.tut&&G.tut.talk)return;
  G.t+=dt;
  G.supT+=dt;if((!G.tut||G.tut.supply)&&G.supT>=iv()){G.supT=0;rainWord(G.P);rainWord(G.C)}
@@ -645,7 +732,7 @@ function update(dt){
  {const lv=paceLv();if(G.pace!==lv){if(G.pace)paceUp();G.pace=lv}}
  if(!G.tut)G.bot.update(dt);
  for(const S of [G.P,G.C]){
-  if(!(G.tut&&G.tut.freeze))for(const x of S.pend){x.t-=dt;if(S.isP&&!x.w1&&x.t<1&&x.arrived!==false){x.w1=true;A.soon()}}
+  if(!(G.tut&&G.tut.freeze))for(const x of S.pend){x.t-=dt;if(S.isP&&!x.w1&&x.t<WARN_T&&x.arrived!==false){x.w1=true;A.soon()}}
   while(S.pend.length&&S.pend[0].t<=0)land(S,S.pend.shift());
   const l=S.qh[S.qh.length-1];if(G.t-l[0]>=.5)S.qh.push([G.t,debt(S)]);
  }
@@ -699,14 +786,14 @@ function drawRow(S){
 const pendW=S=>S.pend.reduce((a,x)=>a+landWords(x.p),0);
 // 稲妻が着くまで（BOLT_T秒）はかけらを出さない＝稲妻がかけらに変わる
 // 発射：三角が相手の水面から届く先まで SLIDE_T 秒ですべって止まる
-const BOLT_T=.42,SLIDE_T=.38,visI=S=>S.pend,visW=S=>visI(S).reduce((a,x)=>a+landWords(x.p),0);
+const WARN_T=1.5,BOLT_T=.42,SLIDE_T=.38,FLY_T=.5,visI=S=>S.pend,visW=S=>visI(S).reduce((a,x)=>a+landWords(x.p),0);
 // 届く予定の攻撃を1発ずつに分ける。早く届くものほど水面の隣。a は水面から数えた位置。cancel=今撃てば打ち消せる点数（自分側のみ）
 function chunkList(S,cap,cancel){
  const out=[];let acc=0,c=cancel||0;
  for(const x of visI(S)){let w=Math.min(landWords(x.p),cap-acc);if(w<=0)break;
   const cp=Math.min(x.p,c);c-=cp;const sv=Math.max(0,Math.min(w,w-landWords(x.p-cp)));
-  const sl=x.born==null?1:Math.max(0,Math.min(1,(G.t-x.born)/SLIDE_T));
-  out.push({a:acc,w,sv,e:Math.max(0,Math.min(1,1-x.t/PEND)),t:x.t,sl:1-Math.pow(1-sl,3)});acc+=w}
+  const pv=x.born==null?1:Math.max(0,Math.min(1,(G.t-x.born-FLY_T)/.18));
+  out.push({a:acc,w,sv,e:Math.max(0,Math.min(1,1-x.t/PEND)),t:x.t,sl:1,pv});acc+=w}
  return out;
 }
 // 案B：ゲージの外側の空き＝たまっている単語。1語1マスで並べる。次に打つ単語がいちばん外側、新しく足された単語はバーの隣。
@@ -761,7 +848,7 @@ function tug(P,C,myW,rest){
     if(keep>0)h+=`<i class="td" style="left:${isP?s0:s0+ww-keep}%;width:${keep}%;background:${col}"></i>`;
     if(thin>0)h+=`<i class="td thin" style="left:${isP?s0+keep:s0+ww-fw}%;width:${thin}%;background:${col}"></i>`;
     if(i===0)fill=fw}
-   const end=isP?s0+ww:s0,ex=tip+(end-tip)*k.sl;tri.push({x:ex,col,o:(k.sv>=k.w?.35:1)*Math.min(1,k.sl*3)});
+   const end=isP?s0+ww:s0,ex=end;if(k.pv>0)tri.push({x:ex,col,o:(k.sv>=k.w?.35:1),s:k.pv<1?.4+.6*(1-Math.pow(1-k.pv,3))+Math.sin(k.pv*Math.PI)*.35:1});
    if(k.sv>0&&k.sv<k.w&&k.sl>=1)tri.push({x:isP?s0+rem*u:s0+ww-rem*u,col,o:1,sm:1});
   });return [h,fill]};
  const [hP,fP]=on?tide(kP,true,'#a8748d',tP):['',0],[hC,fC]=on?tide(kC,false,'#4c95b8',tC):['',0];
@@ -779,7 +866,7 @@ function tug(P,C,myW,rest){
  drawPile(P,plP,on,u);drawPile(C,plC,on,u);
  // 三角の目印（ゲージの上下）
  const T=$('#tri');if(T){if(!tri.length)T.innerHTML='';else{const r=w.getBoundingClientRect();
-  T.innerHTML=tri.map(t=>{const x=r.left+r.width*t.x/100,sz=12,hh=9,f=t.sm?`fill="none" stroke="${t.col}" stroke-width="1.6" stroke-linejoin="round"`:`fill="${t.col}"`,up=t.sm?'M1 .8H11L6 8.2Z':'M0 0H12L6 9Z',dn=t.sm?'M1 8.2H11L6 .8Z':'M0 9H12L6 0Z';return `<svg style="left:${x-sz/2}px;top:${r.top-hh-1}px;opacity:${t.o}" width="${sz}" height="${hh}" viewBox="0 0 12 9"><path d="${up}" ${f}/></svg><svg style="left:${x-sz/2}px;top:${r.bottom+1}px;opacity:${t.o}" width="${sz}" height="${hh}" viewBox="0 0 12 9"><path d="${dn}" ${f}/></svg>`}).join('')}}
+  T.innerHTML=tri.map(t=>{const x=r.left+r.width*t.x/100,sz=12,hh=9,f=t.sm?`fill="none" stroke="${t.col}" stroke-width="1.6" stroke-linejoin="round"`:`fill="${t.col}"`,up=t.sm?'M1 .8H11L6 8.2Z':'M0 0H12L6 9Z',dn=t.sm?'M1 8.2H11L6 .8Z':'M0 9H12L6 0Z';return `<svg style="left:${x-sz/2}px;top:${r.top-hh-1}px;opacity:${t.o};transform:scale(${t.s||1});transform-origin:50% 100%" width="${sz}" height="${hh}" viewBox="0 0 12 9"><path d="${up}" ${f}/></svg><svg style="left:${x-sz/2}px;top:${r.bottom+1}px;opacity:${t.o};transform:scale(${t.s||1});transform-origin:50% 0" width="${sz}" height="${hh}" viewBox="0 0 12 9"><path d="${dn}" ${f}/></svg>`}).join('')}}
  $('#tlP').innerHTML=`<span>you</span> <b>${debt(P)}</b>/${MAXQ}`;
  $('#tlC').innerHTML=`<b>${debt(C)}</b>/${MAXQ} <span>${G.cname||'cpu'}</span>`;
 }
@@ -831,7 +918,7 @@ function drawHud(){
   // かけらは早く届くものほど線の近く
   const ck=(isP?ks.slice().reverse():ks).map((k,i,a)=>{const e=(k===first?k.e:0)*100;return `<span class="ck" style="width:${k.w*cell*f}px;background:linear-gradient(${isP?90:270}deg,${col} ${e}%,rgba(255,255,255,.12) ${e}%)"></span>`}).join('');
   el.innerHTML=`<span class="cks">${ck}</span>`;
-  el.classList.toggle('urgent',first.t<1)}
+  el.classList.toggle('urgent',first.t<WARN_T)}
  const t=G.t;$('#tm').textContent=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
  $('#pcN').textContent=paceLv();
   if(G.t-(G.spdT??-9)>=1){G.spdT=Math.floor(G.t);
@@ -912,7 +999,7 @@ function drawMenu(){
 const TUT=[
  {talk:1,text:'raintype is a typing duel: <b>type words to build charge, then fire it at your opponent</b>.<br>Let\'s try each control, one at a time.'},
  {task:1,at:['#tapeP'],text:'Type the word and press <b>Space to confirm</b> it.<br>Confirm 3 words.',init:T=>T.w0=G.P.words,done:T=>G.P.words-T.w0>=3},
- {talk:1,at:['#clP'],text:'Every confirmed word grows this <b>yellow line: your charge</b>.<br>The longer you go without a mistake, the faster it grows.'},
+ {talk:1,at:['#clP'],text:'Every confirmed word grows this <b>blue line: your charge</b>.<br>The longer you go without a mistake, the faster it grows.'},
  {task:1,at:['#clP','#tapeP'],text:'Grow the line up to <b>the divider right above your cursor</b>.',done:T=>G.P.charge>=KEEP},
  {talk:1,at:['#clP'],text:'Charge past the divider <b>slowly drains away</b>.<br>Don\'t hoard it. Pick your moment to fire.'},
  {talk:1,at:['#tug'],text:'This is the <b>tug gauge</b>. Blue is you, red is your opponent: the room each side has left before their words overflow.<br>It shrinks toward the center as words pile up, and <b>grows back as you clear them</b>.'},
@@ -963,7 +1050,8 @@ function tutShow(){
 function layoutGame(){const g=$('#game'),t=$('#tapeP'),h=$('.tb');if(!g||!t||!h)return;g.style.paddingTop='0px';const y=scrollY,r=t.getBoundingClientRect(),hb=h.getBoundingClientRect().bottom;const off=innerHeight/2-(r.top+r.height/2);g.style.paddingTop=Math.max(0,Math.round(off))+'px';if(y)scrollTo(0,y)}
 addEventListener('resize',()=>{layoutGame();if(G&&G.tut&&$('#tut').classList.contains('on'))tutShow()});
 layoutGame();if(document.fonts)document.fonts.ready.then(layoutGame);
-function toMenu(){G=null;hideTut();$('#tri').innerHTML='';$('#vig').className='vig';document.body.classList.remove('pre','storm');$('#result').classList.remove('on');drawMenu();$('#menu').classList.add('on');$('#start').focus()}
+function cdReset(){const cd=$('#cd');if(cd){cd._n=null;cd.innerHTML='';cd.classList.remove('on')}}
+function toMenu(){G=null;FX.clear();cdReset();hideTut();$('#tri').innerHTML='';$('#vig').className='vig';document.body.classList.remove('pre','storm');$('#result').classList.remove('on');drawMenu();$('#menu').classList.add('on');$('#start').focus()}
 
 /* ===== events ===== */
 document.addEventListener('click',e=>{
