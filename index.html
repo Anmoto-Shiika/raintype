@@ -846,7 +846,7 @@ function frame(ts){
  const dt=Math.min(.05,(ts-(frame.l||ts))/1000);frame.l=ts;
  if(G&&!G.over){update(dt);if(G&&!G.over){if(G.P.dirty)drawRow(G.P);if(G.C.dirty)drawRow(G.C);drawHud()}}
  sky(dt);
- Amb.set(D.sfx&&G&&!G.over&&!G.tut&&!G.count?(G.storm?3:(G.pace||1)>=2?2:1):0);
+ Amb.set(D.sfx&&G&&!G.over&&!G.tut&&!(G.count>0)?(G.storm?3:(G.pace||1)>=2?2:1):0);
  requestAnimationFrame(frame);
 }
 
@@ -1106,8 +1106,8 @@ const rDrop=(x,y,z,c,down,head)=>{const k=head?.55:1.05;return `<path transform=
 function drawResult(){
  const R=G&&G.rd;if(!R)return;const box=$('#resChart');if(!box)return;
  const {T,P,C}=R,W=Math.max(320,box.clientWidth),M=78,MR=40,n=P.sec.length;if(!n){box.innerHTML='';return}
- const wpm=P.sec.map(x=>x.wpm),raw=P.sec.map(x=>x.raw),err=P.sec.map(x=>x.err),cw=C.sec.map(x=>x.wpm);
- const H=262,t=24,b=30,ymax=Math.max(40,Math.ceil(Math.max(...raw,...wpm,...cw)/40)*40),emax=Math.max(4,Math.ceil(Math.max(...err)/2)*2);
+ const wpm=P.sec.map(x=>x.wpm),raw=P.sec.map(x=>x.raw),err=P.sec.map(x=>x.err),cw=C.sec.map(x=>x.wpm),cerr=C.sec.map(x=>x.err);
+ const H=262,t=24,b=30,ymax=Math.max(40,Math.ceil(Math.max(...raw,...wpm,...cw)/40)*40),emax=Math.max(4,Math.ceil(Math.max(...err,...cerr)/2)*2);
  const X=s=>M+(W-M-MR)*(n<2?0:(s-1)/(n-1)),Y=v=>t+(H-t-b)*(1-v/ymax),YE=v=>t+(H-t-b)*(1-v/emax);
  const pl=(a,c,w)=>`<polyline fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" points="${a.map((v,i)=>X(i+1).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`;
  const mono="font-family=\"Roboto Mono\"";let g='';
@@ -1119,7 +1119,9 @@ function drawResult(){
  for(const v of [0,emax/2,emax])g+=`<text x="${W-MR+10}" y="${YE(v)+4}" font-size="12" fill="#5b616e" ${mono}>${v}</text>`;
  g+=`<text transform="translate(${W-MR+30} ${(t+H-b)/2}) rotate(90)" text-anchor="middle" font-size="12" fill="#5b616e">errors</text><text transform="translate(${M-40} ${(t+H-b)/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="#5b616e">words per minute</text>`;
  g+=pl(raw,'#5b616e',1.6)+pl(cw,'rgba(255,93,143,.8)',2)+pl(wpm,'#4cc9f0',3);
- err.forEach((e,i)=>{if(!e)return;const x=X(i+1),y=YE(e),k=4.5;g+=`<path d="M${x-k} ${y-k}L${x+k} ${y+k}M${x+k} ${y-k}L${x-k} ${y+k}" stroke="#ff4d4d" stroke-width="2.2" stroke-linecap="round"/>`});
+ // ミス：自分は青、相手はピンクの同じ大きさの×（同じ秒に同じ数なら相手の×を少し右へずらす）
+ cerr.forEach((e,i)=>{if(!e||i>=n)return;const x=X(i+1)+(err[i]===e?5:0),y=YE(e),k=3.8;g+=`<path d="M${x-k} ${y-k}L${x+k} ${y+k}M${x+k} ${y-k}L${x-k} ${y+k}" stroke="#ff5d8f" stroke-width="1.6" stroke-linecap="round"/>`});
+ err.forEach((e,i)=>{if(!e)return;const x=X(i+1),y=YE(e),k=3.8;g+=`<path d="M${x-k} ${y-k}L${x+k} ${y+k}M${x+k} ${y-k}L${x-k} ${y+k}" stroke="#4cc9f0" stroke-width="1.6" stroke-linecap="round"/>`});
  box.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;font-family:'Lexend Deca'" role="img" aria-label="words per minute over time">${g}</svg>`;
  // 下の帯：上の段が自分、下の段が相手。しずく＝撃った、輪＝その発射で受け止めた。背景はどちらが優勢だったか
  const SH=76,mid=SH/2,yu=mid-15,yd=mid+15,XT=tt=>M+(W-M-MR)*Math.min(1,Math.max(0,(tt-1)/Math.max(1,n-1)));
@@ -1135,7 +1137,7 @@ function drawResult(){
  $('#resLg').style.marginLeft=M+'px';
  $('#resLg').innerHTML=[
   [ico('<line x1="-7" x2="7" stroke="#4cc9f0" stroke-width="3" stroke-linecap="round"/>'),'wpm'],[ico('<line x1="-7" x2="7" stroke="#5b616e" stroke-width="2" stroke-linecap="round"/>'),'raw'],
-  [ico('<line x1="-7" x2="7" stroke="#ff5d8f" stroke-width="2" stroke-linecap="round"/>'),'opponent wpm'],[ico('<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5" stroke="#ff4d4d" stroke-width="2.2" stroke-linecap="round"/>'),'errors'],
+  [ico('<line x1="-7" x2="7" stroke="#ff5d8f" stroke-width="2" stroke-linecap="round"/>'),'opponent wpm'],[ico('<path d="M-3.8 -3.8L3.8 3.8M3.8 -3.8L-3.8 3.8" stroke="#4cc9f0" stroke-width="1.6" stroke-linecap="round"/>')+ico('<path d="M-3.8 -3.8L3.8 3.8M3.8 -3.8L-3.8 3.8" stroke="#ff5d8f" stroke-width="1.6" stroke-linecap="round"/>',16,1),'errors'],
   [ico(rDrop(0,0,2.3,'#4cc9f0',true),9)+ico(rDrop(0,0,2.3,'#ff5d8f',false),9),'fired'],[ico(ring('#4cc9f0'))+ico(ring('#ff5d8f'),16,1),'blocked'],
   [ico(rDrop(0,0,1.9,'#4cc9f0',true,1)+ring('#4cc9f0'))+ico(rDrop(0,0,1.9,'#ff5d8f',false,1)+ring('#ff5d8f'),16,1),'fired + blocked']
  ].map(([i,l])=>`<span>${i} ${l}</span>`).join('');
