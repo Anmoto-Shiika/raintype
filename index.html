@@ -77,6 +77,12 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 .tape.sm .caret{transition:transform .11s linear}
 .tape.cpu .caret{background:var(--cpu)}
 .caret.idle{animation:bl 1s step-end infinite}
+/* 区切りを超えた合図（X5）：超えている間カーソルが淡く光り、超えた瞬間は大きく光る。光の線が区切り線からカーソルへ走る */
+.tape.you .caret.xg{box-shadow:0 0 8px 2px rgba(76,201,240,.55)}
+.tape.you .caret.xp{animation:xpulse .5s ease-out}
+@keyframes xpulse{0%{box-shadow:0 0 0 0 rgba(76,201,240,.95),0 0 18px 8px rgba(76,201,240,.7)}100%{box-shadow:0 0 8px 2px rgba(76,201,240,.55)}}
+.xbeam{position:fixed;width:3px;border-radius:2px;background:linear-gradient(#fff,var(--you));pointer-events:none;z-index:18;transform-origin:50% 0;animation:xbeam .55s ease-out forwards}
+@keyframes xbeam{0%{opacity:1;transform:scaleY(0)}35%{opacity:1;transform:scaleY(1)}100%{opacity:0;transform:scaleY(1)}}
 @keyframes bl{50%{opacity:0}}
 .cpulab{display:flex;justify-content:center;gap:10px;font-size:13px;color:var(--sub)}
 .cpulab b{color:var(--cpu)}
@@ -130,7 +136,8 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 .shk{animation:shk .25s}
 @keyframes shk{25%{transform:translateX(-6px)}60%{transform:translateX(5px)}}
 .cd{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:30;background:rgba(21,23,28,0);transition:background .25s}
-.cd.on{background:rgba(21,23,28,.78);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+/* タイトル／リザルトの幕（.ov）と同じ暗さ・ぼかし。Start を押しても背景が変わらず、ちらつかない */
+.cd.on{transition:none;background:rgba(21,23,28,.78);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
 .cd b{display:grid;place-items:center;width:128px;height:128px;border-radius:30px;background:var(--p1);border:2px solid var(--line);font:500 64px/1 "Roboto Mono",monospace;color:var(--ink);font-variant-numeric:tabular-nums;animation:cdpop .32s cubic-bezier(.2,.9,.3,1.25)}
 .cd b::after{content:"";position:absolute;width:132px;height:132px;border-radius:32px;border:2px solid var(--caret);opacity:0;animation:cdring .9s ease-out}
 @keyframes cdpop{0%{transform:scale(.86);opacity:.2}100%{transform:scale(1);opacity:1}}
@@ -145,7 +152,7 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 .cl{position:relative;height:7px;margin:2px 0}
 .cl.you{margin:20px 0 -3px}
 /* チャージの線の上に miss 用のすき間 */
-.cl.cpu{margin-top:22px}
+.cl.cpu{margin-top:22px;height:5px} /* 相手側は一回り小さく描く：線を細くし、中央線（3×11px）も同じ比で小さい。長さは自分と同じにして伸び具合を上下で見比べられる */
 /* 届く攻撃の数と残り時間：線の左の空きに重ねて置き、レイアウトを動かさない */
 /* 届く攻撃の札：かけら。自分はチャージの線の左、相手は相手の線の右（中央をはさんで対角） */
 .cl .inc{position:absolute;top:50%;transform:translateY(-50%);width:auto;min-height:0;z-index:4;display:flex;flex-direction:column;gap:4px;line-height:0}
@@ -181,14 +188,26 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 .cl>i,.cl>b,.cl .fl,.cl .gh{position:absolute;top:0;bottom:0;display:block}
 .cl>i{background:var(--you);border-radius:4px 0 0 4px;transition:width .12s}
 .cl.cpu>i{background:var(--cpu)}
-/* 区切りを超えた分は「蒸発していく」：先に向かって薄れ、ゆっくり明暗する */
-.cl>b{background:linear-gradient(90deg,var(--you),rgba(76,201,240,.06));border-radius:0 4px 4px 0;animation:evap 1.4s ease-in-out infinite}
-.cl.cpu>b{background:linear-gradient(90deg,var(--cpu),rgba(255,93,143,.06))}
+/* 区切りを超えた分：左と同じ色の単色で、端をくっきり（目の端でも「超えたか」が読めるように。2026-12-16 G案） */
+.cl>b{background:var(--you);border-radius:0 4px 4px 0}
+.cl.cpu>b{background:var(--cpu)}
+/* 区切りを超えた瞬間：区切り線から白い輪が広がる */
+.cl em.fx{animation:emfx .45s ease-out}
+@keyframes emfx{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9)}100%{box-shadow:0 0 0 9px rgba(255,255,255,0)}}
+/* 右端（区切りの2倍）に着いたら白い印。さらに増えるたびに弾む */
+.cl .cap{position:absolute;left:calc(58% - 3px);width:3px;top:-2px;bottom:-2px;border-radius:2px;background:#fff;opacity:0;z-index:4;pointer-events:none}
+.cl.full .cap{opacity:.85}
+/* 語数：区切りを超えたら（10語）大きく白く淡く光り、右端（20語）でさらに大きく */
+/* 大きさは文字サイズではなく拡大で変える（行の高さが変わらず、「×1.8 ·」の位置が上下に動かない）。広がった分は右の余白で空ける */
+.cl .mx .wd{display:inline-block;transform-origin:0 70%}
+.cl .mx .wd .num{display:inline-block;transform-origin:0 78%}
+.cl .mx .wd.w1 .num{transform:scale(1.3);font-weight:600;color:var(--ink);text-shadow:0 0 8px rgba(255,255,255,.5)}
+.cl .mx .wd.w2 .num{transform:scale(1.5);font-weight:600;color:var(--ink);text-shadow:0 0 8px rgba(255,255,255,.5)}
 @keyframes evap{0%,100%{opacity:.6}50%{opacity:.95}}
-.cl em{position:absolute;left:50%;width:4px;margin-left:-2px;top:-3px;bottom:-9px;border-radius:2px;background:var(--ink);z-index:3}
+.cl em{position:absolute;left:50%;width:4px;margin-left:-2px;top:-4px;bottom:-4px;border-radius:2px;background:var(--ink);z-index:3}
 .cl.cpu em{top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;background:var(--sub)}
 .cl .fl{background:#fff;z-index:2;pointer-events:none;border-radius:2px}
-.cl .fl.g{background:var(--gar)}
+/* 受けた単語も普通の単語と同じチャージになったので（2026-12-15）、光る色も白にそろえる（2026-12-16） */
 .cl .gh{background:var(--err);z-index:2;pointer-events:none}
 .cl.miss>i{animation:clmiss .6s ease-out}
 @keyframes clmiss{0%,35%{background:var(--err)}}
@@ -306,7 +325,7 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
   <div class="tape cpu" id="tapeC"><div class="st"></div></div>
   <div class="cl cpu" id="clC"><i></i><b></b><em></em><div class="inc" id="incC"></div></div>
   <div class="tug" id="tug"><span class="te you" id="tlP"></span><div class="tw" id="tw"><i class="bl"></i><i class="rd"></i><i class="pile in"></i><i class="pile out"></i><i class="hzs in"></i><i class="cn"></i><i class="hzs out"></i><i class="tkp in"></i><i class="tkp out"></i><i class="pj"></i><i class="pjp"></i><em class="md"></em></div><span class="te cpu" id="tlC"></span></div>
-  <div class="cl you" id="clP"><i></i><b></b><em></em><div class="inc" id="incP"></div><span class="mx" id="mxP">×1.0 · 0 words</span></div>
+  <div class="cl you" id="clP"><i></i><b></b><em></em><span class="cap"></span><div class="inc" id="incP"></div><span class="mx" id="mxP">×1.0 · 0 words</span></div>
   <div class="tape you" id="tapeP"><div class="st"></div></div>
   <div class="stat you"><span class="who"></span><span class="spd" id="wpmP">0</span><span class="acc" id="accP"></span></div>
  </div>
@@ -316,7 +335,7 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 </main>
 
 <style>
-.ov{position:fixed;inset:0;z-index:30;background:rgba(10,11,14,.92);display:none;overflow:auto;padding:76px max(3vw,16px) 24px}
+.ov{position:fixed;inset:0;z-index:30;background:rgba(21,23,28,.78);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);display:none;overflow:auto;padding:76px max(3vw,16px) 24px}
 .ov.on{display:flex;flex-direction:column}
 .box{max-width:1000px;width:100%;box-sizing:border-box;margin:auto;background:var(--p1);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,32px)}
 .box h1{margin:0;font-family:"Lexend Deca",sans-serif;font-weight:500;font-size:clamp(40px,7vw,72px);line-height:1;letter-spacing:-.02em}
@@ -325,6 +344,36 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 .lead{color:var(--sub);margin:8px 0 22px;font-size:17px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:26px}
 .lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+/* タイトル画面 T3（2026-12-16）：左にロゴと Start、右に12段階の相手を「はしご」で。カードの枠はなく、内容の後ろだけを暗くする */
+#menu{background:linear-gradient(90deg,rgba(21,23,28,.95) 0,rgba(21,23,28,.9) 55%,rgba(21,23,28,.95) 100%),rgba(21,23,28,.78);padding:64px 0 0}
+.t3{display:flex;flex-wrap:wrap;gap:clamp(28px,8vw,130px);align-items:center;justify-content:center;width:100%;max-width:1120px;margin:auto;padding:20px clamp(16px,5vw,60px) 28px;box-sizing:border-box}
+.t3l{flex:1 1 360px;max-width:520px}
+.t3 h1{display:flex;align-items:center;gap:.26em;margin:0;font-family:"Lexend Deca",sans-serif;font-weight:500;font-size:clamp(44px,6vw,72px);line-height:1;letter-spacing:-.02em}
+.t3 h1 .mk{width:.86em;height:.86em}.t3 h1 b{color:inherit;font-weight:inherit}
+.t3 .lead{margin:16px 0 0;font-size:18px;line-height:1.5}
+.t3 .go{margin-top:40px}
+.t3 .keys{margin:16px 0 0;font-size:13px;color:var(--dim)}
+.t3 kbd{font:500 12px "Roboto Mono",monospace;color:var(--sub);background:var(--p2);border-radius:5px;padding:2px 7px;margin:0 4px 0 0}
+.t3 .keys span{margin-right:14px;white-space:nowrap}.t3 kbd+kbd{margin-left:-2px}
+.t3 #tutNote{margin-top:6px;font-size:13px;color:var(--dim)}
+.t3r{flex:0 1 380px;min-width:300px}
+.t3h{font-size:13px;color:var(--dim);margin:0 0 8px 12px}
+.lad{display:flex;flex-direction:column}
+.lad .lv{display:grid;grid-template-columns:54px 1fr auto 74px 16px;align-items:center;gap:0 6px;height:44px;min-height:0;border:0;border-top:1px solid #262a33;border-radius:0;background:none;padding:0 12px;text-align:left;color:var(--ink);font:inherit;cursor:pointer;position:static}
+.lad .lv:first-child{border-top:0}
+.lad .lv:hover{background:rgba(255,255,255,.035)}
+.lad .lv b{font:500 17px "Roboto Mono",monospace;display:inline}
+.lad .lv span{font-size:14px;color:var(--dim)}
+.lad .lv.played span{color:var(--sub)}
+.lad .lv .bst{font:400 13px "Roboto Mono",monospace;color:var(--dim);text-align:right}
+.lad .lv em{font-style:normal}
+.lad .lv .won{text-align:right;color:var(--caret);font-size:11px}
+.lad .lv i{position:static;background:none;padding:0} /* 古い .lv i（絶対配置）を打ち消す：空の i も列に残して best の位置をそろえる */
+.lad .lv .fy{position:static;font-style:normal;font-size:11px;font-weight:600;color:var(--bg);background:var(--caret);border-radius:6px;padding:0 6px}
+.lad .lv[aria-pressed=true]{background:rgba(255,210,63,.08);border-radius:8px;border-top-color:transparent}
+.lad .lv[aria-pressed=true]+.lv{border-top-color:transparent}
+.lad .lv[aria-pressed=true] b{color:var(--caret)}
+.t3r .note{margin:10px 0 0 12px;font-size:13px;color:var(--dim)}
 .lv{min-height:64px;border-radius:12px;border:2px solid var(--line);background:var(--p2);text-align:left;padding:8px 12px;position:relative}
 .lv b{display:block;font-family:"Roboto Mono";font-weight:500;font-size:20px}
 .lv span{font-size:13px;color:var(--sub)}
@@ -353,6 +402,28 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 .recent span{font-size:13px;background:var(--p2);border-radius:8px;padding:3px 9px;color:var(--sub)}
 .recent b{color:var(--ink);font-family:"Roboto Mono";font-weight:500}
 .big{font-family:"Lexend Deca",sans-serif;font-weight:600;font-size:clamp(56px,10vw,104px);line-height:.95;letter-spacing:-.03em}
+
+/* ===== リザルト（R9：monkeytype の要素＋対戦の流れ） ===== */
+#result{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+.rbox{width:100%;max-width:1180px;margin:auto;box-sizing:border-box;padding:10px 0 20px}
+.rgrid{display:grid;grid-template-columns:180px minmax(0,1fr);align-items:start}
+.rbadge{display:inline-flex;align-items:center;font:500 15px "Lexend Deca",sans-serif;padding:4px 12px;border-radius:8px}
+.rlbl{font-size:15px;color:var(--dim);line-height:1}
+.rpair{display:flex;align-items:baseline;gap:10px;margin:6px 0 18px}
+.rpair b{font:500 60px/1 "Roboto Mono",monospace;color:var(--you);letter-spacing:-.02em}
+.rpair span{font:500 22px/1 "Roboto Mono",monospace;color:var(--cpu)}
+.rlg{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13px;color:var(--dim);margin-top:8px}
+.rlg svg{vertical-align:-3px}
+.rst{display:flex;flex-wrap:wrap;gap:14px 30px;justify-content:center;margin-top:26px}
+.rst .l{font-size:14px;color:var(--dim)}
+.rst .v{font:500 26px/1.15 "Roboto Mono",monospace;color:var(--you);height:30px;font-variant-numeric:tabular-nums}
+.rst .o{padding-top:5px;font:400 13px/13px "Lexend Deca",sans-serif;color:var(--sub)}
+.rkeys{display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:center;align-items:center;margin-top:26px;font-size:14px;color:var(--dim)}
+.rkeys button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--dim)}
+.rkeys button:hover{color:var(--sub)}
+.rkeys button:focus-visible{outline:2px solid var(--caret);outline-offset:3px;border-radius:4px}
+.rkeys kbd{font:500 12px "Roboto Mono",monospace;background:var(--p2);border-radius:5px;padding:2px 7px;color:var(--sub)}
+@media (max-width:820px){.rgrid{grid-template-columns:1fr}.rpair b{font-size:44px}}
 .kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
 .kv div{background:var(--p2);border-radius:12px;padding:12px}
 .kv b{display:block;font-family:"Roboto Mono";font-weight:500;font-size:30px;line-height:1.1}
@@ -363,20 +434,20 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 .mini i{width:12px;height:12px;border-radius:3px;display:inline-block}
 @media(max-width:760px){.grid2{grid-template-columns:1fr}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<div class="ov on" id="menu"><div class="box">
- <h1><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="none" stroke="#ffd23f" stroke-width="2.2"/><path d="M12 6.5C10.3 9 8.4 11 8.4 13.4a3.6 3.6 0 0 0 7.2 0C15.6 11 13.7 9 12 6.5z" fill="#ffd23f"/></svg><span>rain<b>type</b></span></h1>
- <p class="lead">The rain never stops. Make sure it lands on them.</p>
- <div>
-  <h2>Opponent speed</h2>
-  <div class="lvls" id="lvls"></div>
-  <p class="note" id="recNote"></p>
+<div class="ov on" id="menu"><div class="t3">
+ <div class="t3l">
+  <h1><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="none" stroke="#ffd23f" stroke-width="2.2"/><path d="M12 6.5C10.3 9 8.4 11 8.4 13.4a3.6 3.6 0 0 0 7.2 0C15.6 11 13.7 9 12 6.5z" fill="#ffd23f"/></svg><span>rain<b>type</b></span></h1>
+  <p class="lead">The rain never stops.<br>Make sure it lands on them.</p>
+  <div class="go"><button class="btn" id="start">Start</button><button class="btn sec" id="tutBtn">Tutorial</button></div>
+  <p class="keys"><span><kbd>enter</kbd>start</span><span><kbd>t</kbd>tutorial</span><span><kbd>↑</kbd><kbd>↓</kbd>opponent</span></p>
+  <p class="note" id="tutNote">Use a physical keyboard</p>
  </div>
- <div class="go"><button class="btn" id="start">Start (Enter)</button><button class="btn sec" id="tutBtn">Tutorial (T)</button><span class="note" id="tutNote">Use a physical keyboard</span></div>
+ <div class="t3r"><div class="t3h">opponent</div><div class="lad" id="lvls"></div><p class="note" id="recNote"></p></div>
 </div></div>
 
 <div id="tri" aria-hidden="true"></div>
 <div id="tut"><div class="tutf"></div><div class="tutb"></div></div>
-<div class="ov" id="result"><div class="box" id="resBox"></div></div>
+<div class="ov" id="result"><div class="rbox" id="resBox"></div></div>
 
 <style>
 #fx{position:fixed;inset:0;pointer-events:none;z-index:20}
@@ -425,12 +496,21 @@ const A={c:null,
  miss(){if(D.sfx)this.t(180,.14,'sawtooth',.04)},
  pace(){if(D.sfx){[660,880,1100].forEach((f,i)=>setTimeout(()=>this.t(f,.09,'triangle',.035),i*70))}},
  soon(){if(D.sfx){this.t(1320,.06,'square',.025);setTimeout(()=>this.t(1320,.06,'square',.025),110)}},
- warn(){if(D.sfx)this.t(880,.08,'square',.02)},
  thunder(){if(!D.sfx||!this.c)return;const c=this.c,d=1.6,b=c.createBuffer(1,c.sampleRate*d,c.sampleRate),a=b.getChannelData(0);let v=0;for(let i=0;i<a.length;i++){v=v*.97+(Math.random()*2-1)*.03;a[i]=v*8*Math.pow(1-i/a.length,1.5)*(i<c.sampleRate*.05?i/(c.sampleRate*.05):1)}const sN=c.createBufferSource(),g=c.createGain();g.gain.value=.5;sN.buffer=b;g.gain.value=this.tv??.5;this.tv=null;sN.connect(g).connect(c.destination);sN.start();this.t(55,1,'sine',.12,35)},
+ /* 雷の前の遠いゴロゴロ：約1秒かけてふくらむ低い音（2026-12-16 雷の案2） */
+ rumble(v=.1,d=1.1){if(!D.sfx||!this.c)return;const c=this.c,n=c.currentTime,b=c.createBuffer(1,c.sampleRate*d,c.sampleRate),a=b.getChannelData(0);let x=0;for(let i=0;i<a.length;i++){x=x*.99+(Math.random()*2-1)*.01;a[i]=x*10}const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=220;g.gain.setValueAtTime(.0001,n);g.gain.linearRampToValueAtTime(v,n+d*.85);g.gain.linearRampToValueAtTime(.0001,n+d);s.connect(f).connect(g).connect(c.destination);s.start(n)},
  beat(){if(D.sfx){this.t(70,.12,'sine',.16,45);setTimeout(()=>this.t(62,.12,'sine',.12,40),170)}},
+ /* 区切りを超えた瞬間に1回：上向きの「ぽろん」 */
+ cross(){if(D.sfx){this.tt(700,1050,.09,.07,'sine',0);this.tt(1050,1575,.14,.06,'sine',.07)}},
  end(w){if(D.sfx)(w?[0,4,7,12]:[7,4,0,-5]).forEach((s,i)=>setTimeout(()=>this.t((w?523:392)*2**(s/12),.22,'triangle',.05),i*110))}
 };
 
+/* ===== 雨の環境音：試合中ずっと鳴る小雨のざわめき＋ときどき近くの雨粒。強さ 0〜3（PACE 1・PACE 2 以降・嵐）。あくまで背景なので小さめ ===== */
+const Amb={s:null,g:null,lv:0,tm:0,
+ start(){const c=A.c;if(!c||this.s)return;const d=4,b=c.createBuffer(2,c.sampleRate*d,c.sampleRate);for(let ch=0;ch<2;ch++){const a=b.getChannelData(ch);let b0=0,b1=0,b2=0;for(let i=0;i<a.length;i++){const w=Math.random()*2-1;b0=.99765*b0+w*.099;b1=.963*b1+w*.2965;b2=.57*b2+w*1.0526;a[i]=(b0+b1+b2+w*.1848)*.18}}
+  const s=c.createBufferSource();s.buffer=b;s.loop=true;const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=500;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;const g=c.createGain();g.gain.value=.0001;s.connect(hp).connect(lp).connect(g).connect(c.destination);s.start();this.s=s;this.g=g},
+ set(lv){if(lv===this.lv||!A.c)return;this.start();if(!this.g)return;this.lv=lv;const v=[0,.016,.026,.042][lv];this.g.gain.setTargetAtTime(Math.max(.0001,v),A.c.currentTime,.8);clearInterval(this.tm);
+  if(lv)this.tm=setInterval(()=>{if(Math.random()<[0,.25,.45,.7][this.lv]){const f=1700+Math.random()*1500;A.tt(f,f*1.3,.02,.003+this.lv*.0015,'sine')}},120)}};
 /* ===== levels (wpm + tactics) ===== */
 const LV=[
  {n:'Beginner',wpm:40,acc:.93,th:[12,24],react:.35,reserve:false},
@@ -449,7 +529,7 @@ const myWpm=()=>{const h=D.hist.slice(0,5);return h.length?Math.round(h.reduce((
 const recLv=()=>{const w=myWpm();if(!w)return -1;let b=0;LV.forEach((l,i)=>{if(Math.abs(l.wpm-w)<Math.abs(LV[b].wpm-w))b=i});return b};
 
 /* ===== rules ===== */
-const MAXQ=20,PEND=3,PTS_PER_WORD=3,MINQ=4,PREV=3,KEEP=30,DECAY=.08,STORM_T=30,STORM_M=1.5,GAR_M=1;
+const MAXQ=20,PEND=3,PTS_PER_WORD=3,MINQ=4,PREV=3,KEEP=30,DECAY=.08,STORM_T=40,STORM_M=1.5,GAR_M=1;
 const mult=c=>Math.min(2.5,1+.1*Math.max(0,c-1));
 const toWords=p=>Math.max(1,Math.round(p/PTS_PER_WORD));
 const wmul=()=>G&&!G.tut&&G.t>=STORM_T?STORM_M:1;
@@ -457,7 +537,7 @@ const landWords=p=>Math.round(p/PTS_PER_WORD*wmul());
 let G=null;
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function seqWord(i){const s=G.seq;while(s.length<=i){let w;do{w=COMMON[Math.floor(G.rng()*COMMON.length)]}while(s.length&&w===s[s.length-1]);s.push(w)}return s[i]}
-function mkSide(isP){return {isP,q:[],seqI:0,inp:'',charge:0,chain:0,pend:[],maxFire:0,sent:0,recv:0,offs:0,counters:0,fires:0,keys:0,good:0,chars:0,words:0,miss:0,qh:[[0,0]],dirty:true,done:[],base:0,off:null}}
+function mkSide(isP){return {isP,q:[],seqI:0,inp:'',charge:0,chain:0,pend:[],maxFire:0,sent:0,recv:0,offs:0,counters:0,fires:0,keys:0,good:0,chars:0,words:0,miss:0,qh:[[0,0]],rk:0,ek:0,sec:[],fev:[],cc:[0,0,0,0],dirty:true,done:[],base:0,off:null}}
 const debt=S=>S.q.reduce((a,x)=>a+(x.d?1:0),0);
 function filler(S){S.q.push({w:seqWord(S.seqI++),g:false,d:false});S.dirty=true}
 function refill(S){while(S.q.length<MINQ)filler(S)}
@@ -483,7 +563,7 @@ function rainWord(S){
  d.innerHTML=`<svg width="10" height="38" viewBox="0 0 10 38" style="transform:rotate(${ang}deg);transform-origin:50% 86%"><path d="M5 15.88C6.13 20.42 7.31 22.65 8.98 27.55A4.2 4.2 0 1 1 1.02 27.55C2.69 22.65 3.87 20.42 5 15.88Z" fill="#a8cdee"/></svg>`;
  d.style.left=x+'px';d.style.top=y+'px';fx.appendChild(d);
  d.animate([{transform:`translate(${-dx}px,${-H}px)`,opacity:0},{transform:`translate(${-dx*.92}px,${-H*.92}px)`,opacity:1,offset:.08},{transform:'translate(0,0)',opacity:1}],{duration:RAIN_T*1000,easing:'linear'}).onfinish=()=>{
-  d.remove();if(G!==g||g.over)return;addDebt(S,false);drawRow(S);FX.paint(x-cell/2,x+cell/2,'#a8cdee',.55);A.rain();};
+  d.remove();if(G!==g||g.over)return;addDebt(S,false);drawRow(S);FX.paint(x-cell/2,x+cell/2,'#a8cdee',.55);if(S.isP)A.rain();}; // 着水音は自分の雨だけ
 }
 
 /* ===== fire / landing / block effects on one overlay canvas =====
@@ -581,7 +661,9 @@ function sky(dt){
  if(!SKY.c)return;const X=SKY.x,d=SKY.dpr,live=G&&!G.over&&!G.tut,want=live?1:0;
  SKY.on+=(want-SKY.on)*Math.min(1,dt*2);
  const tn=live?(G.storm?SKY_NS:SKY_N[Math.min(2,(G.pace||1)-1)]):0;SKY.n+=(tn-SKY.n)*Math.min(1,dt*1.5);
- SKY.sl+=((live&&G.storm?.28:0)-SKY.sl)*Math.min(1,dt*2);
+ // 嵐の5秒前から雨が少しずつ斜めになる（嵐の予告）。嵐で最大の傾き
+ const slT=!live?0:G.storm?.28:G.pre?.28*Math.min(1,Math.max(0,(G.t-(STORM_T-5))/5)):0;
+ SKY.sl+=(slT-SKY.sl)*Math.min(1,dt*2);
  if(SKY.on<.01&&!SKY.bolts.length){if(SKY.drawn){X.clearRect(0,0,SKY.c.width,SKY.c.height);SKY.drawn=false}return}
  SKY.drawn=true;X.setTransform(d,0,0,d,0,0);X.clearRect(0,0,SKY.w,SKY.h);
  // 背景の雨：細く淡い斜めの雨筋。密度は嵐の強さに合わせる
@@ -596,7 +678,7 @@ function sky(dt){
  // 入力帯・ゲージ・チャージの線の上は雨筋を消して読みやすく
  for(const sel of ['#tapeP','#tapeC','#tw','#clP','#clC']){const e=$(sel);if(!e)continue;const r=e.getBoundingClientRect();X.clearRect(r.left-12,r.top-8,r.width+24,r.height+16)}
  // 稲妻：画面の左右の端に、枝分かれしてちらつく光
- if(G&&G.storm&&!G.over&&!G.tut){SKY.next-=dt;if(SKY.next<=0){SKY.next=6+Math.random()*6;lightning(Math.random()<.5?-1:1,false);A.tv=.22;A.thunder();stormFlash(.12)}}
+ if(G&&G.storm&&!G.over&&!G.tut){SKY.next-=dt;if(SKY.next<=0){SKY.next=6+Math.random()*6;A.rumble(.07);const g=G;setTimeout(()=>{if(G!==g||!G.storm||G.over)return;lightning(Math.random()<.5?-1:1,false);A.tv=.13;A.thunder();stormFlash(.12)},1000)}}
  SKY.bolts=SKY.bolts.filter(b=>(b.t+=dt)<b.life);
  for(const b of SKY.bolts){const k=b.t/b.life,a=k<.15?1:k<.3?.35:k<.45?.9:Math.max(0,1-(k-.45)/.55);
   X.save();X.shadowColor='rgba(200,210,255,.9)';X.shadowBlur=18;X.globalAlpha=a;
@@ -604,7 +686,10 @@ function sky(dt){
   X.restore()}
 }
 function newMatch(tut){
- A.init();FX.init();FX.clear();cdReset();layoutGame();requestAnimationFrame(()=>requestAnimationFrame(layoutGame));
+ A.init();FX.init();FX.clear();cdReset();
+ // 開始と同時にカウントダウンの幕を出す（試合画面が一瞬見えてからぼかしが入らないように）
+ if(!tut){const cd=$('#cd');if(cd){cd._n=3;cd.innerHTML='<b>3</b>';cd.classList.add('on')}}
+ layoutGame();requestAnimationFrame(()=>requestAnimationFrame(layoutGame));
  const lv=LV[D.lv];
  G={lv,rng:mulberry(Math.random()*1e9|0),seq:[],t:0,count:tut?0:3,over:false,supT:0,warnT:0,storm:false};
  hideTut();$('#tri')&&($('#tri').innerHTML='');
@@ -638,6 +723,7 @@ function confirm(S){
   pop(S.isP?'#clP':'#clC','miss','#ff6b6b');
   if(S.isP)A.miss();
  }
+ {const a=S.inp,w=it.w;for(let i=0;i<Math.min(a.length,w.length);i++)S.cc[a[i]===w[i]?0:1]++;S.cc[2]+=Math.max(0,a.length-w.length);S.cc[3]+=Math.max(0,w.length-a.length);S.cc[0]++} // 文字数の内訳：正しい・間違い・余分・抜け（確定のスペースは正しいに数える）
  S.done.push({w:it.w,g:it.g,ok,typed:S.inp});
  S.q.shift();S.inp='';refill(S);S.dirty=true;
 }
@@ -648,6 +734,7 @@ function fire(S){
  S.charge=0;S.chain=0;S.fires++;
  while(p>0&&S.pend.length){const x=S.pend[0],u=Math.min(p,x.p);x.p-=u;p-=u;off+=u;if(x.p<=0)S.pend.shift()}
  FX.lineFlash(S);
+ if(!G.tut)S.fev.push([G.t,p>0,off>0]); // リザルトの帯：発射（余りが攻撃になったか・受け止めたか）
  if(off){if(p<=0)A.fire(tierOf(landWords(off)),S.isP?1:.45);S.offs+=off;pop(S.isP?'#tlP':'#tlC',`blocked ${landWords(off)}`,'#cfd5e0');FX.block(S,before,fxPendSnap(S),landWords(off))}
  if(p>0){
   const start=visW(O);
@@ -680,13 +767,13 @@ function dropFx(){
 /* ===== player input ===== */
 function pkey(e){
  const S=G.P,k=e.key;
- if(k===' '){e.preventDefault();if(S.inp)confirm(S);A.click();drawRow(S);return}
+ if(k===' '){e.preventDefault();if(S.inp){S.rk++;confirm(S)}A.click();drawRow(S);return}
  if(k==='Enter'){e.preventDefault();fire(S);return}
  if(k==='Backspace'){e.preventDefault();if(!S.inp)return;S.inp=(e.ctrlKey||e.altKey||e.metaKey)?'':S.inp.slice(0,-1);drawRow(S);return}
  if(k.length!==1||e.ctrlKey||e.metaKey||e.altKey||!/[a-z]/i.test(k))return;
  e.preventDefault();
  const w=S.q[0].w;if(S.inp.length>=w.length+6)return;
- const c=k.toLowerCase();S.keys++;if(c===w[S.inp.length])S.good++;
+ const c=k.toLowerCase();S.keys++;S.rk++;if(c===w[S.inp.length])S.good++;else S.ek++;
  S.inp+=c;A.click();drawRow(S);
 }
 
@@ -717,13 +804,13 @@ class Bot{
  step(){
   const S=this.S,w=S.q[0].w;
   if(this.fix>0){S.inp=S.inp.slice(0,-1);this.fix--;S.dirty=true;return}
-  if(S.inp.length>=w.length){confirm(S);return}
+  if(S.inp.length>=w.length){S.rk++;confirm(S);return}
   const c=w[S.inp.length];
   if(Math.random()>this.lv.acc){
    const al='abcdefghijklmnopqrstuvwxyz';let x;do{x=al[Math.floor(Math.random()*26)]}while(x===c);
-   S.inp+=x;S.keys++;
+   S.inp+=x;S.keys++;S.rk++;S.ek++;
    if(Math.random()<.92){this.fix=1;this.next+=.2+Math.random()*.2}
-  }else{S.inp+=c;S.keys++;S.good++}
+  }else{S.inp+=c;S.keys++;S.good++;S.rk++}
   S.dirty=true;
  }
 }
@@ -731,11 +818,15 @@ class Bot{
 /* ===== loop ===== */
 function update(dt){
  if(G.count>0){G.count-=dt;const cd=$('#cd'),n=G.count>0?Math.ceil(G.count):0;if(cd._n!==n){cd._n=n;cd.innerHTML=n?`<b>${n}</b>`:'';cd.classList.toggle('on',n>0)}return}
+ if(G.tut&&G.tut.loop)tutLoop(dt);
  if(G.tut&&G.tut.talk)return;
  G.t+=dt;
+ // リザルト用：1秒ごとの wpm・raw・ミス・山
+ if(!G.tut)for(const S of [G.P,G.C])while(S.sec.length<Math.floor(G.t)){const n=S.sec.length+1,pv=S._s||{rk:0,ek:0};S.sec.push({wpm:S.chars/5/(n/60),raw:(S.rk-pv.rk)/5*60,err:S.ek-pv.ek,pile:debt(S)});S._s={rk:S.rk,ek:S.ek}}
  G.supT+=dt;if((!G.tut||G.tut.supply)&&G.supT>=iv()){G.supT=0;rainWord(G.P);rainWord(G.C)}
  for(const S of [G.P,G.C])if(S.charge>KEEP)S.charge-=(S.charge-KEEP)*DECAY*dt;
  if(!G.tut&&!G.pre&&G.t>=STORM_T-5){G.pre=true;document.body.classList.add('pre')}
+ if(!G.tut&&!G.rumbled&&G.t>=STORM_T-1){G.rumbled=true;A.rumble(.12)} // 嵐の1秒前からゴロゴロ
  if(!G.tut&&!G.storm&&G.t>=STORM_T){G.storm=true;stormHit()}
  {const lv=paceLv();if(G.pace!==lv){if(G.pace)paceUp();G.pace=lv}}
  if(!G.tut)G.bot.update(dt);
@@ -755,6 +846,7 @@ function frame(ts){
  const dt=Math.min(.05,(ts-(frame.l||ts))/1000);frame.l=ts;
  if(G&&!G.over){update(dt);if(G&&!G.over){if(G.P.dirty)drawRow(G.P);if(G.C.dirty)drawRow(G.C);drawHud()}}
  sky(dt);
+ Amb.set(D.sfx&&G&&!G.over&&!G.tut&&!G.count?(G.storm?3:(G.pace||1)>=2?2:1):0);
  requestAnimationFrame(frame);
 }
 
@@ -880,10 +972,12 @@ function tug(P,C,myW,rest){
 }
 const cw=c=>c/PTS_PER_WORD*wmul();
 const CLL=42,clx=c=>CLL+Math.min(Math.max(0,c),KEEP*2)/KEEP*(50-CLL); // ％。KEEPでちょうど50%（カーソルの真上）
-function cline(sel,c,S){const e=$(sel);if(!e)return;const [i,b]=e.children;i.style.left=CLL+'%';i.style.width=(clx(Math.min(c,KEEP))-CLL)+'%';b.style.left='50%';b.style.width=Math.max(0,clx(c)-50)+'%';e.classList.toggle('leak',leaking(S))}
+function cline(sel,c,S){const e=$(sel);if(!e)return;const [i,b]=e.children;i.style.left=CLL+'%';i.style.width=(clx(Math.min(c,KEEP))-CLL)+'%';const ov=c>KEEP+.5;b.style.left='calc(50% + 2px)';b.style.width=ov?`max(3px, ${(clx(c)-50).toFixed(3)}% - 2px)`:'0';e.classList.toggle('leak',leaking(S));e.classList.toggle('full',c>=KEEP*2)} // 少しだけ超えた分が区切り線に隠れないように
 function bar(sel,c){const e=$(sel);if(!e)return;const w=cw(c),k=cw(KEEP),f=x=>Math.min(100,x/MAXQ*100)+'%';e.children[0].style.width=f(Math.min(w,k));e.children[1].style.left=f(k);e.children[1].style.width=f(Math.max(0,w-k));e.children[2].style.left=f(k)}
 function gainFlash(a,b,g,chain){
- const e=$('#clP');if(!e||a>=KEEP*2)return;
+ const e=$('#clP');if(!e)return;
+ if(b>=KEEP*2&&!RM){const cp=e.querySelector('.cap');cp&&cp.animate&&cp.animate([{transform:'scaleY(2.2)',boxShadow:'0 0 14px 4px rgba(255,255,255,.8)'},{transform:'scaleY(1)',boxShadow:'0 0 0 0 rgba(255,255,255,0)'}],{duration:420,easing:'ease-out'})}
+ if(a>=KEEP*2)return;
  const d=document.createElement('span');d.className='fl'+(g?' g':'');d.style.left=clx(a)+'%';d.style.width=Math.max(.6,clx(b)-clx(a))+'%';e.appendChild(d);
  // 連続数が多いほど強く光る（倍率の数字の代わり）
  const k=Math.min(1,(mult(chain||1)-1)/1.5);if(k>0)d.style.boxShadow=`0 0 ${6+k*14}px ${k*4}px rgba(255,255,255,${.35+k*.45})`;
@@ -897,7 +991,7 @@ function leaking(S){
 }
 function recent(S){const c=S.cs||[[0,0]];let r=c[0];for(let i=c.length-1;i>=0;i--){if(G.t-c[i][0]>=8){r=c[i];break}}const dt=G.t-r[0];return dt>.5?(S.chars-r[1])/dt:0}
 function stormHit(){
- document.body.classList.add('storm');A.thunder();
+ document.body.classList.add('storm');A.tv=.28;A.thunder();
  // A：予測・攻撃の表示が1.5倍に伸びて一度光る（伸びは表示更新で自然に起きる）
  for(const e of $$('.tw .pj,.tw .hzs.out')){e.classList.remove('sb');void e.offsetWidth;e.classList.add('sb')}
  // B：ゲージ中央に「×1.5」を1秒ほど出す
@@ -905,7 +999,7 @@ function stormHit(){
  if(RM)return;lightning(-1,true);lightning(1,true);SKY.next=7;stormFlash(.3);
 }
 function paceUp(){
- A.pace();const e=$('.top .pc');if(e){e.classList.remove('up');void e.offsetWidth;e.classList.add('up')}
+ if(Math.abs(G.t-STORM_T)>.5)A.pace(); // 嵐と同時（40秒）は雷だけにするconst e=$('.top .pc');if(e){e.classList.remove('up');void e.offsetWidth;e.classList.add('up')}
  // 嵐と重なるときは「×1.5」とぶつからないようゲージの上に出す
  // 上部のPACEの札のすぐ下に出す（ゲージ付近の相手のmissと重ならないように）
  const pc=$('.top .pc');if(pc){const r=pc.getBoundingClientRect();note(r.left+r.width/2,r.bottom+14,'pace up','#ffd23f')}
@@ -916,7 +1010,14 @@ function drawHud(){
  const rest=Math.max(0,Math.round((Math.max(0,P.charge-P.pend.reduce((a,x)=>a+x.p,0)))/PTS_PER_WORD*wmul()));
  tug(P,C,myW,rest);
  cline('#clP',P.charge,P);cline('#clC',C.charge,C);
- {const m=mult(Math.max(1,P.chain)),e=$('#mxP'),t='×'+m.toFixed(1)+' · '+myW+(myW===1?' word':' words');if(e.textContent!==t){const up=parseFloat(e.textContent.slice(1))<m;e.innerHTML=`<span class="num">×${m.toFixed(1)}</span> · <span class="num">${myW}</span> ${myW===1?'word':'words'}`;e.classList.toggle('hi',m>1);if(up&&!RM&&e.animate)e.animate([{transform:'translateY(-50%) scale(1.35)'},{transform:'translateY(-50%) scale(1)'}],{duration:220,easing:'ease-out'})}}
+ {const m=mult(Math.max(1,P.chain)),e=$('#mxP'),wt=P.charge>=KEEP*2?2:P.charge>KEEP+.5?1:0,t='×'+m.toFixed(1)+' · '+myW+' words';if(e.textContent!==t||e._wt!==wt){const up=parseFloat(e.textContent.slice(1))<m,wup=wt>(e._wt||0);e._wt=wt;e.innerHTML=`<span class="num">×${m.toFixed(1)}</span> · <span class="wd w${wt}"><span class="num" style="margin-right:${wt?((wt===2?.5:.3)*.6*String(myW).length).toFixed(2):0}em">${myW}</span> words</span>`;if(wup&&!RM){const w=e.querySelector('.wd');w.animate&&w.animate([{transform:'scale(1.6)'},{transform:'scale(1)'}],{duration:380,easing:'cubic-bezier(.2,1.6,.4,1)'})}e.classList.toggle('hi',m>1);if(up&&!RM&&e.animate)e.animate([{transform:'translateY(-50%) scale(1.35)'},{transform:'translateY(-50%) scale(1)'}],{duration:220,easing:'ease-out'})}}
+ {const ov=P.charge>KEEP+.5,c=$('#clP'),cr=$('#tapeP .caret');
+  if(ov&&!P._ov&&c){A.cross();if(!RM){const em=c.querySelector('em');em.classList.remove('fx');void em.offsetWidth;em.classList.add('fx');
+   // 区切り線から真下のカーソルへ光が走る（線とカーソルを結ぶ）
+   if(cr){const a=em.getBoundingClientRect(),b=cr.getBoundingClientRect(),bm=document.createElement('div');bm.className='xbeam';bm.style.left=(a.left+a.width/2-1.5)+'px';bm.style.top=a.bottom+'px';bm.style.height=Math.max(8,b.bottom-a.bottom)+'px';document.body.appendChild(bm);setTimeout(()=>bm.remove(),600);
+    cr.classList.remove('xp');void cr.offsetWidth;cr.classList.add('xp')}}}
+  if(cr)cr.classList.toggle('xg',ov); // 超えている間はカーソルが自分の色で淡く光る
+  P._ov=ov}
  const vg=$('#vig');vg.classList.toggle('l1',G.dz===1);vg.classList.toggle('l2',G.dz===2);
  const inc=$('#incP');
  const cell=rect('#tw').width/(MAXQ*2);
@@ -960,8 +1061,10 @@ function pop(sel,txt,color,cls=''){
 // 相手のときは枠を強めに長めに（しずくなし）
 function missFx(S,a,b){
  const el=S.isP?$('#clP'):$('#clC');if(!el)return;el.classList.remove('miss');void el.offsetWidth;el.classList.add('miss');
- if(!S.isP||RM||!document.body.animate||a>=KEEP*2)return;
- const r=el.getBoundingClientRect(),x0=r.left+r.width*clx(a)/100,x1=r.left+r.width*clx(b)/100,n=Math.max(1,Math.min(4,Math.round((x1-x0)/14)));
+ if(!S.isP||RM||!document.body.animate)return;
+ // a=ミス後, b=ミス前。右端に着いたままで線が縮んで見えないときも、右端の近くから落として「失った」ことを見せる
+ let pa=clx(a),pb=clx(b);if(pb-pa<1.5)pa=pb-1.5;
+ const r=el.getBoundingClientRect(),x0=r.left+r.width*pa/100,x1=r.left+r.width*pb/100,n=Math.max(1,Math.min(4,Math.round((x1-x0)/14)));
  for(let i=0;i<n;i++){const d=document.createElement('div');d.className='mdrop';d.innerHTML='<svg width="7" height="11" viewBox="0 0 10 16"><path d="M5 0C6 6 9 9 9 11.5A4 4 0 0 1 1 11.5C1 9 4 6 5 0Z" fill="#ff5d5d"/></svg>';
   d.style.left=(x0+(x1-x0)*(i+.5)/n-3.5)+'px';d.style.top=(r.top-2)+'px';fx.appendChild(d);
   d.animate([{opacity:0,transform:'translateY(0)'},{opacity:1,transform:'translateY(0)',offset:.2},{opacity:.9,transform:'translateY(6px)',offset:.7},{opacity:0,transform:'translateY(9px)'}],{duration:620,delay:120+i*70,easing:'ease-in',fill:'both'}).onfinish=()=>d.remove()}
@@ -977,15 +1080,67 @@ function end(win){
  D.hist.unshift({win,wpm,acc,lv:G.lv.n});D.hist.length=Math.min(D.hist.length,30);save();
  A.end(win);
  const i=LV.indexOf(G.lv);
- const adv=win?(i<LV.length-1?`Next, try ${LV[i+1].n} (~${LV[i+1].wpm} wpm).`:'You beat the strongest CPU.'):(P.recv>P.sent?'Fire with Enter before an attack lands to block it. Charge over 30 drains, so don\'t hoard it.':'Big charges also risk being halved by a miss. When your opponent\'s pile passes 15, go for the finishing shot.');
- const kv=[[wpm,'wpm'],[acc+'%','accuracy'],[P.sent,'words sent'],[P.recv,'words taken'],[P.maxFire,'biggest attack'],[Math.round(P.offs/PTS_PER_WORD),'blocked'],[P.miss,'missed words'],[Math.round(C.chars/5/(T/60)),'CPU wpm']];
- $('#resBox').innerHTML=`<div class="big">${win?'<span style="color:var(--caret)">You win</span>':'<span style="color:var(--cpu)">You lose</span>'}</div>
- <p class="note" style="margin:8px 0 0">CPU ${esc(G.lv.n)} (~${G.lv.wpm} wpm) · ${Math.floor(T/60)}:${String(Math.floor(T%60)).padStart(2,'0')}</p>
- <div class="kv">${kv.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
- <h2>Pile over time</h2>${chart(T)}<p class="note" style="margin:4px 0 0"><span style="color:var(--you)">━ you</span> <span style="color:var(--cpu)">━ CPU</span> · past the dotted line = loss</p>
- <div class="go"><button class="btn" id="again">Again (Tab / Enter)</button><button class="btn sec" id="toMenu">Menu (Esc)</button><span class="lead" style="margin:0 0 0 4px">${esc(adv)}</span></div>`;
- setTimeout(()=>$('#result').classList.add('on'),800);
+ const adv=win?(i<LV.length-1?`Next, try ${LV[i+1].n} (~${LV[i+1].wpm} wpm).`:'You beat the strongest opponent.'):(P.recv>P.sent?'Fire with Enter before an attack lands to block it. Charge over 30 drains, so don\'t hoard it.':'Big charges also risk being halved by a miss. When your opponent\'s pile passes 15, go for the finishing shot.');
+ const oppW=Math.round(C.chars/5/(T/60)),oppA=C.keys?Math.round(C.good/C.keys*100):0;
+ const raws=P.sec.map(x=>x.raw),rawAvg=Math.round(P.rk/5/(T/60));
+ const mean=raws.length?raws.reduce((a,b)=>a+b,0)/raws.length:0,sd=raws.length?Math.sqrt(raws.reduce((a,b)=>a+(b-mean)**2,0)/raws.length):0;
+ const cov=mean?sd/mean:0,cons=Math.max(0,Math.round(100*(1-Math.tanh(cov+cov**3/3+cov**5/5)))); // monkeytype と同じ consistency
+ const tm=`${Math.floor(T/60)}:${String(Math.floor(T%60)).padStart(2,'0')}`;
+ G.rd={T,win,P,C};
+ const wc=win?'var(--you)':'var(--err)',wb=win?'rgba(76,201,240,.12)':'rgba(255,77,77,.13)';
+ const st=[['opponent',`<div class="o">${esc(G.lv.n)}<br><span style="display:inline-block;margin-top:3px">${G.lv.wpm} wpm</span></div>`],['raw',rawAvg],['characters',`<span title="correct / incorrect / extra / missed">${P.cc.join('/')}</span>`],['consistency',cons+'%'],['time',tm],['sent',P.sent],['taken',P.recv],['blocked',Math.round(P.offs/PTS_PER_WORD)],['biggest attack',P.maxFire]];
+ $('#resBox').innerHTML=`<div class="rgrid">
+  <div><span class="rbadge" style="background:${wb};color:${wc}">● you ${win?'win':'lose'}</span>
+   <div style="margin-top:24px"><div class="rlbl">wpm</div><div class="rpair"><b>${wpm}</b><span>${oppW}</span></div><div class="rlbl">acc</div><div class="rpair"><b>${acc}%</b><span>${oppA}%</span></div></div>
+   <div style="font-size:12px;color:var(--dim);margin-top:-6px"><span style="color:var(--you)">you</span> · <span style="color:var(--cpu)">opponent</span></div></div>
+  <div style="min-width:0"><div id="resChart"></div><div id="resStrip"></div>
+   <div class="rlg" id="resLg"></div></div>
+ </div>
+ <div class="rst">${st.map(([l,v])=>`<div><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}</div>
+ <div class="rkeys"><button id="again"><kbd>tab</kbd>again</button><button id="toMenu"><kbd>esc</kbd>menu</button><span>${esc(adv)}</span></div>`;
+ setTimeout(()=>{$('#result').classList.add('on');drawResult()},800);
 }
+/* リザルトのグラフ：wpm（青）・raw（灰）・相手の wpm（ピンク）・ミス（赤い×、右の目盛り）。嵐の開始と PACE の切れ目は点線 */
+const TEARD='M0 -3.1C.27 -2.02 .55 -1.49 .95 -.32A1 1 0 1 1 -.95 -.32C-.55 -1.49 -.27 -2.02 0 -3.1Z';
+const rDrop=(x,y,z,c,down,head)=>{const k=head?.55:1.05;return `<path transform="translate(${x} ${y+(down?-k*z:k*z)}) rotate(${down?180:0}) scale(${z})" d="${TEARD}" fill="${c}"/>`};
+function drawResult(){
+ const R=G&&G.rd;if(!R)return;const box=$('#resChart');if(!box)return;
+ const {T,P,C}=R,W=Math.max(320,box.clientWidth),M=78,MR=40,n=P.sec.length;if(!n){box.innerHTML='';return}
+ const wpm=P.sec.map(x=>x.wpm),raw=P.sec.map(x=>x.raw),err=P.sec.map(x=>x.err),cw=C.sec.map(x=>x.wpm);
+ const H=262,t=24,b=30,ymax=Math.max(40,Math.ceil(Math.max(...raw,...wpm,...cw)/40)*40),emax=Math.max(4,Math.ceil(Math.max(...err)/2)*2);
+ const X=s=>M+(W-M-MR)*(n<2?0:(s-1)/(n-1)),Y=v=>t+(H-t-b)*(1-v/ymax),YE=v=>t+(H-t-b)*(1-v/emax);
+ const pl=(a,c,w)=>`<polyline fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" points="${a.map((v,i)=>X(i+1).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`;
+ const mono="font-family=\"Roboto Mono\"";let g='';
+ for(let v=0;v<=ymax;v+=40)g+=`<line x1="${M}" x2="${W-MR}" y1="${Y(v)}" y2="${Y(v)}" stroke="#262a33"/><text x="${M-10}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="#5b616e" ${mono}>${v}</text>`;
+ for(let s=PACE_T;s<n;s+=PACE_T)if(s!==STORM_T)g+=`<line x1="${X(s)}" x2="${X(s)}" y1="${t}" y2="${H-b}" stroke="#30343f" stroke-dasharray="2 4"/>`;
+ if(n>=STORM_T){const x0=X(STORM_T);g+=`<text x="${x0}" y="${t-12}" text-anchor="middle" font-size="12" fill="#9aa1ad">storm</text><path d="M${x0-4} ${t-7}L${x0} ${t-2}L${x0+4} ${t-7}" fill="none" stroke="#9aa1ad" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><line x1="${x0}" x2="${x0}" y1="${t}" y2="${H-b}" stroke="#5b616e" stroke-dasharray="2 4"/>`}
+ const step=n>120?30:n>60?20:10,ticks=[1];for(let s=step;s<n;s+=step)if(n-s>=step*.4)ticks.push(s);ticks.push(n);
+ for(const s of ticks)g+=`<text x="${X(s)}" y="${H-b+20}" text-anchor="middle" font-size="12" fill="#5b616e" ${mono}>${s}</text>`;
+ for(const v of [0,emax/2,emax])g+=`<text x="${W-MR+10}" y="${YE(v)+4}" font-size="12" fill="#5b616e" ${mono}>${v}</text>`;
+ g+=`<text transform="translate(${W-MR+30} ${(t+H-b)/2}) rotate(90)" text-anchor="middle" font-size="12" fill="#5b616e">errors</text><text transform="translate(${M-40} ${(t+H-b)/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="#5b616e">words per minute</text>`;
+ g+=pl(raw,'#5b616e',1.6)+pl(cw,'rgba(255,93,143,.8)',2)+pl(wpm,'#4cc9f0',3);
+ err.forEach((e,i)=>{if(!e)return;const x=X(i+1),y=YE(e),k=4.5;g+=`<path d="M${x-k} ${y-k}L${x+k} ${y+k}M${x+k} ${y-k}L${x-k} ${y+k}" stroke="#ff4d4d" stroke-width="2.2" stroke-linecap="round"/>`});
+ box.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;font-family:'Lexend Deca'" role="img" aria-label="words per minute over time">${g}</svg>`;
+ // 下の帯：上の段が自分、下の段が相手。しずく＝撃った、輪＝その発射で受け止めた。背景はどちらが優勢だったか
+ const SH=76,mid=SH/2,yu=mid-15,yd=mid+15,XT=tt=>M+(W-M-MR)*Math.min(1,Math.max(0,(tt-1)/Math.max(1,n-1)));
+ let h=`<line x1="${M}" x2="${W-MR}" y1="${mid}" y2="${mid}" stroke="#30343f"/>`;
+ const d=P.sec.map((x,i)=>(C.sec[i]?C.sec[i].pile:0)-x.pile),k=(mid-4)/14;
+ const area=(sg,c)=>{let p=`M${X(1)} ${mid}`;d.forEach((v,i)=>{const vv=sg>0?Math.max(0,v):Math.min(0,v);p+=`L${X(i+1).toFixed(1)} ${(mid-Math.max(-14,Math.min(14,vv))*k).toFixed(1)}`});p+=`L${X(n)} ${mid}Z`;return `<path d="${p}" fill="${c}"/>`};
+ h+=area(1,'rgba(76,201,240,.12)')+area(-1,'rgba(255,93,143,.12)');
+ for(const [S,y,c,dn] of [[P,yu,'#4cc9f0',true],[C,yd,'#ff5d8f',false]])for(const [tt,a,bk] of S.fev){const x=XT(tt);if(a)h+=rDrop(x,y,3.4,c,dn,bk);if(bk)h+=`<circle cx="${x}" cy="${y}" r="10.5" fill="none" stroke="${c}" stroke-width="1.8"/>`}
+ h+=`<text x="${M-10}" y="${yu+4}" text-anchor="end" font-size="12" fill="#4cc9f0">you</text><text x="${M-10}" y="${yd+4}" text-anchor="end" font-size="12" fill="#ff5d8f">opponent</text>`;
+ $('#resStrip').innerHTML=`<svg width="${W}" height="${SH}" viewBox="0 0 ${W} ${SH}" style="display:block;margin-top:2px">${h}</svg>`;
+ const ico=(inner,w=16,gap)=>`<svg width="${w}" height="16" viewBox="${-w/2} -8 ${w} 16" style="${gap?'margin-left:1px':''}">${inner}</svg>`;
+ const ring=c=>`<circle r="6.2" fill="none" stroke="${c}" stroke-width="1.6"/>`;
+ $('#resLg').style.marginLeft=M+'px';
+ $('#resLg').innerHTML=[
+  [ico('<line x1="-7" x2="7" stroke="#4cc9f0" stroke-width="3" stroke-linecap="round"/>'),'wpm'],[ico('<line x1="-7" x2="7" stroke="#5b616e" stroke-width="2" stroke-linecap="round"/>'),'raw'],
+  [ico('<line x1="-7" x2="7" stroke="#ff5d8f" stroke-width="2" stroke-linecap="round"/>'),'opponent wpm'],[ico('<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5" stroke="#ff4d4d" stroke-width="2.2" stroke-linecap="round"/>'),'errors'],
+  [ico(rDrop(0,0,2.3,'#4cc9f0',true),9)+ico(rDrop(0,0,2.3,'#ff5d8f',false),9),'fired'],[ico(ring('#4cc9f0'))+ico(ring('#ff5d8f'),16,1),'blocked'],
+  [ico(rDrop(0,0,1.9,'#4cc9f0',true,1)+ring('#4cc9f0'))+ico(rDrop(0,0,1.9,'#ff5d8f',false,1)+ring('#ff5d8f'),16,1),'fired + blocked']
+ ].map(([i,l])=>`<span>${i} ${l}</span>`).join('');
+}
+addEventListener('resize',()=>{if($('#result').classList.contains('on'))drawResult()});
 function chart(T){
  const W=900,H=170,l=30,b=24,mx=MAXQ+2;
  const X=t=>l+(W-l-8)*t/T,Y=v=>H-b-(H-b-8)*v/mx;
@@ -996,8 +1151,11 @@ function chart(T){
 /* ===== menu ===== */
 function drawMenu(){
  const r=recLv();
- $('#lvls').innerHTML=LV.map((l,i)=>`<button class="lv" data-lv="${i}" aria-pressed="${D.lv===i}"><b>${l.wpm}</b><span>wpm · ${l.n}</span>${i===r?'<i>for you</i>':''}</button>`).join('');
- $('#recNote').textContent=myWpm()?`Your recent average: ~${myWpm()} wpm. Stronger CPUs block and time their shots better.`:'Stronger CPUs block and time their shots better.';
+ // はしご：各段階の自分の最高 wpm と、勝ったことがあるかの印
+ $('#lvls').innerHTML=LV.map((l,i)=>{const h=D.hist.filter(x=>x.lv===l.n),best=h.length?Math.max(...h.map(x=>x.wpm)):0,won=h.some(x=>x.win);
+  return `<button class="lv${h.length?' played':''}" data-lv="${i}" aria-pressed="${D.lv===i}"><b>${l.wpm}</b><span>${l.n}</span>${i===r?'<i class="fy">for you</i>':'<i></i>'}<em class="bst">${best?best+' best':''}</em><em class="won">${won?'●':''}</em></button>`}).join('');
+
+ $('#recNote').textContent=myWpm()?`Your recent average: ~${myWpm()} wpm. Stronger opponents block and time their shots better.`:'Stronger opponents block and time their shots better.';
  $('#tutNote').textContent=D.hist.length?'Use a physical keyboard':'New here? Start with the tutorial (physical keyboard required)';
  $('#tMot').textContent='motion: '+(D.motion==='smooth'?'smooth':'instant');$('#tMot').setAttribute('aria-pressed',D.motion==='smooth');
  $('#tSfx').setAttribute('aria-pressed',D.sfx);$('#tClick').setAttribute('aria-pressed',D.click);
@@ -1010,44 +1168,54 @@ const TUT=[
  {talk:1,at:['#clP'],text:'Every confirmed word grows this <b>blue line: your charge</b>.<br>The longer you go without a mistake, the faster it grows.'},
  {task:1,at:['#clP','#tapeP'],text:'Grow the line up to <b>the divider right above your cursor</b>.',done:T=>G.P.charge>=KEEP},
  {talk:1,at:['#clP'],text:'Charge past the divider <b>slowly drains away</b>.<br>Don\'t hoard it. Pick your moment to fire.'},
- {talk:1,at:['#tug'],text:'This is the <b>tug gauge</b>. Blue is you, red is your opponent: the room each side has left before their words overflow.<br>It shrinks toward the center as words pile up, and <b>grows back as you clear them</b>.'},
+ {talk:1,at:['#tug'],text:'This is the <b>tug gauge</b>. The <b>water</b> at each outer end is a player\'s piled-up words: yours on the left, your opponent\'s on the right.<br>Blue and red are the room each side has left. Rising water pushes the bar toward the center; <b>clear words to push it back</b>.'},
+ {talk:1,at:[{sel:'#tw',x0:.5,x1:1}],text:'See the <b>darker red</b> at the inner end of your opponent\'s bar? That\'s <b>how far your charge would cut it</b> if you fired now.<br>When your opponent has charge, <b>darker blue</b> on your bar shows the same for them.'},
  {task:1,at:['#tug','#clP'],text:'Press <b>Enter to fire</b>. Your charge becomes an attack.<br>Press Enter now.',init:T=>T.f0=G.P.fires,done:T=>G.P.fires>T.f0&&(T.ft=T.ft||T.t)&&T.t-T.ft>.6},
- {talk:1,at:['#tug'],text:'A <b>blue tide</b> is rising from your opponent\'s water, toward the <b>triangles</b> above and below the gauge. That\'s your attack on its way.<br>When the tide reaches the triangles (3 seconds), it lands on your opponent\'s pile.'},
- {task:1,at:['#tug'],text:'Watch it land.',done:T=>!G.C.pend.length&&T.t>.4},
- {talk:1,at:['#tug','#tapeC'],text:'Your opponent\'s pile grew and <b>the red shrank</b>.<br>Words that land <b>join their pile</b>, as water and underlines in the sender\'s color.'},
+ {talk:1,loop:1,at:[{sel:'#tw',x0:.5,x1:1}],init:T=>tutLoopStart(T),text:'Look at the <b>right end</b> of the gauge: a <b>blue tide</b> is rising out of your opponent\'s water, toward the <b>triangles</b> above and below. That\'s your attack on its way.<br>When the tide reaches the triangles (3 seconds), it <b>lands on your opponent\'s pile</b>.<br><span style="color:var(--sub);font-size:14px">(This replays. Press Enter when you\'ve got it.)</span>'},
+ {talk:1,at:[{sel:'#tw',x0:.5,x1:1}],text:'Your attack landed: your opponent\'s water grew and <b>the red shrank</b>.<br>The new water is <b>blue, your color</b>. Those are the words you sent, now added to their pile.'},
  {task:1,at:['#tug'],text:'Now your opponent fires back…',init:()=>{G.C.charge=24;fire(G.C)},done:T=>T.t>.6},
- {talk:1,at:['#tug','#clP'],text:'A <b>pink tide</b> is rising from your water toward the <b>triangles</b>. That\'s an incoming attack, also shown beside your charge line.<br>When the tide reaches the triangles (3 seconds), it lands on your pile.'},
+ {talk:1,at:[{sel:'#tw',x0:0,x1:.5},'#clP'],text:'Look at the <b>left end</b>: a <b>pink tide</b> is rising out of your water toward the <b>triangles</b>. That\'s an incoming attack, also shown beside your charge line.<br>When the tide reaches the triangles (3 seconds), it lands on your pile.'},
  {task:1,freeze:1,at:['#tug','#clP','#tapeP'],text:'Fire before it lands to <b>block it</b>.<br>Confirm words to build charge. When <b>the triangles fade</b>, your shot would block the whole attack: press Enter.<br><span style="color:var(--sub);font-size:14px">(Here, the tide waits until you fire.)</span>',init:T=>T.f0=G.P.fires,done:T=>G.P.fires>T.f0},
  {talk:1,at:['#tug'],text:'Firing <b>blocks incoming attacks, oldest first</b>.<br>Leftover charge flies at your opponent; whatever you can\'t block still lands.<br>When you\'re attacked, fire back before it lands.'},
  {task:1,at:['#tapeP'],text:'Now <b>make a typo on purpose</b> and press Space to confirm it anyway.',init:T=>T.m0=G.P.miss,done:T=>G.P.miss>T.m0&&(T.mt=T.mt||T.t)&&T.t-T.mt>.5},
  {talk:1,at:['#clP','#tapeP'],text:'Confirming a wrong word shows <b>miss</b> and <b>halves your charge</b>. Fix typos with Backspace.<br>When your opponent shows <b>miss</b>, their charge just dropped: <b>time to attack</b>.'},
- {talk:1,at:['#tug'],init:()=>{for(let i=Math.max(0,4-debt(G.P));i>0;i--)addDebt(G.P,false)},text:'The <b>water</b> at the outer ends of the gauge is your piled-up words; each tick mark is one word, and the outermost word is your next one.<br>Over time, <b>raindrops fall on both players</b> and the water rises, pushing the bar in. Type to drain it from the outside.'},
+ {talk:1,at:['#tug'],init:()=>{for(let i=Math.max(0,4-debt(G.P));i>0;i--)addDebt(G.P,false)},text:'Each tick mark in your <b>water</b> is one word, and the outermost one is your next word.<br>Over time, <b>raindrops fall on both players</b> and the water rises, pushing the bar in. Type to drain it from the outside.'},
  {task:1,supply:1,at:['#tug','#tapeP'],text:'Keep typing and watch the words rain in.',init:()=>{G.supT=1.6},done:T=>T.t>9},
- {talk:1,at:['.top'],text:'<b>PACE rises every 20 seconds</b>, so words fall faster and faster.<br><b>At 30 seconds the storm hits</b>: attacks land ×1.5.'},
+ {talk:1,at:['.top'],text:'<b>PACE rises every 20 seconds</b>, so words fall faster and faster.<br><b>At 40 seconds the storm hits</b>: attacks land ×1.5.'},
  {talk:1,at:['#tug'],text:'Go <b>over 20 words</b> (the water reaches the center, then one more) and you lose.<br>Clear your opponent\'s red before they clear yours.'},
  {talk:1,end:1,text:'That\'s the tutorial.<br>Press Enter to <b>play the CPU</b>, or Esc to return to the title.'},
 ];
+/* 見本のループ：自分の攻撃が3秒かけて三角に届き、相手のたまりに加わるところを繰り返す。
+   Enter で進むときに見本を戻し、本物の攻撃を着弾させる */
+function tutLoopStart(T){const C=G.C,x=C.pend[0];if(!x){T.loop=null;return}x.t=PEND;T.loop={q:C.q.map(o=>({...o})),p:x.p,recv:C.recv,ph:0,k:0}}
+function tutLoopRestore(L){const C=G.C;C.q=L.q.map(o=>({...o}));C.pend=[{p:L.p,t:PEND,born:G.t-5,arrived:true}];C.recv=L.recv;C.dirty=true}
+function tutLoop(dt){const L=G.tut.loop;if(!L)return;const C=G.C;L.k+=dt;
+ if(L.ph===0){const x=C.pend[0];if(!x)return;x.t=Math.max(0,PEND-L.k);C.dirty=true;if(x.t<=0){land(C,C.pend.shift());L.ph=1;L.k=0}}
+ else if(L.ph===1){if(L.k>1.5){tutLoopRestore(L);L.ph=2;L.k=0}} // 着弾後の様子を見せてから元に戻す
+ else if(L.k>.7){L.ph=0;L.k=0}} // 少し間をおいて次の周回（繰り返しだと分かるように）
+function tutLoopEnd(){const L=G.tut.loop;G.tut.loop=null;if(!L)return;tutLoopRestore(L);land(G.C,G.C.pend.shift())}
 function hideTut(){const o=$('#tut');if(o)o.className=''}
 function tutNext(){
  const T=G.tut,cur=TUT[T.i];
  if(cur&&cur.end){newMatch();return}
+ if(cur&&cur.loop)tutLoopEnd();
  T.i++;T.t=0;const st=TUT[T.i];
- T.talk=!!st.talk;T.freeze=!!st.freeze;T.supply=!!st.supply;
+ T.talk=!!st.talk;T.held=false;T.freeze=!!st.freeze;T.supply=!!st.supply;
  for(const k of ['w0','f0','ft','m0','mt'])delete T[k];
  if(st.init)st.init(T);
  drawRow(G.P);drawRow(G.C);drawHud();
  G.tut.shown=performance.now();tutShow();
 }
 function tutTick(dt){const T=G.tut,st=TUT[T.i];T.t+=dt;for(let i=G.C.q.length-1;i>=1&&debt(G.C)>12;i--)if(G.C.q[i].d){G.C.q[i].d=false;G.C.dirty=true}// 練習相手のたまりは12まで（途中で決着がつかないように）
- if(st.task&&st.done&&st.done(T))tutNext()}
+ if(st.task&&st.done&&!T.held&&st.done(T)){if(st.hold){T.held=true;T.talk=true;G.tut.shown=performance.now();tutShow()}else tutNext()}}
 function tutShow(){
  const T=G.tut,st=TUT[T.i],o=$('#tut'),f=o.firstElementChild,b=o.lastElementChild,n=TUT.length;
  o.className='on '+(st.talk?'dim':'task')+(st.at?'':' nof');
- b.innerHTML=`<span class="tk">${st.talk?'Guide':'Try it'}<span>${T.i+1} / ${n}</span></span>${st.text}`+`<span class="nx"><span class="esc">Esc: title</span>${st.talk?(st.end?'Enter: play':'Enter / Space: next'):''}</span>`;
+ const nx=st.talk||T.held;b.innerHTML=`<span class="tk">${st.talk?'Guide':'Try it'}<span>${T.i+1} / ${n}</span></span>${st.text}`+`<span class="nx"><span class="esc">Esc: title</span>${nx?(st.end?'Enter: play':'Enter / Space: next'):''}</span>`;
  requestAnimationFrame(()=>{
   const W=innerWidth,H=innerHeight,bw=b.offsetWidth,bh=b.offsetHeight;
   if(!st.at){b.style.left=(W-bw)/2+'px';b.style.top=(H-bh)/2+'px';return}
-  let L=1e9,Tp=1e9,Rt=-1e9,Bt=-1e9;for(const sel of st.at){const r=rect(sel);L=Math.min(L,r.left);Tp=Math.min(Tp,r.top);Rt=Math.max(Rt,r.right);Bt=Math.max(Bt,r.bottom)}
+  let L=1e9,Tp=1e9,Rt=-1e9,Bt=-1e9;for(const a of st.at){const r0=rect(a.sel||a),r=a.sel?{left:r0.left+r0.width*a.x0,right:r0.left+r0.width*a.x1,top:r0.top-12,bottom:r0.bottom+12}:r0;L=Math.min(L,r.left);Tp=Math.min(Tp,r.top);Rt=Math.max(Rt,r.right);Bt=Math.max(Bt,r.bottom)}
   const pad=10;L-=pad;Tp-=pad;Rt+=pad;Bt+=pad;
   Object.assign(f.style,{left:L+'px',top:Tp+'px',width:(Rt-L)+'px',height:(Bt-Tp)+'px'});
   const cx=Math.max(12,Math.min(W-bw-12,(L+Rt)/2-bw/2));
@@ -1059,7 +1227,7 @@ function layoutGame(){const g=$('#game'),t=$('#tapeP'),h=$('.tb');if(!g||!t||!h)
 addEventListener('resize',()=>{layoutGame();if(G&&G.tut&&$('#tut').classList.contains('on'))tutShow()});
 layoutGame();if(document.fonts)document.fonts.ready.then(layoutGame);
 function cdReset(){const cd=$('#cd');if(cd){cd._n=null;cd.innerHTML='';cd.classList.remove('on')}}
-function toMenu(){G=null;FX.clear();cdReset();hideTut();$('#tri').innerHTML='';$('#vig').className='vig';document.body.classList.remove('pre','storm');$('#result').classList.remove('on');drawMenu();$('#menu').classList.add('on');$('#start').focus()}
+function toMenu(){G=null;FX.clear();cdReset();hideTut();$('#tri').innerHTML='';$('#vig').className='vig';document.body.classList.remove('pre','storm');$('#result').classList.remove('on');drawMenu();$('#menu').classList.add('on')} // Start にフォーカスを当てない（Esc で戻ったときに枠が出ないように。Enter で始められる）
 
 /* ===== events ===== */
 document.addEventListener('click',e=>{
@@ -1074,7 +1242,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  const menuOn=$('#menu').classList.contains('on'),resOn=$('#result').classList.contains('on');
- if(menuOn){if(e.key==='Enter'&&!(e.target.closest&&e.target.closest('.lv,.tg,#tutBtn'))){e.preventDefault();newMatch()}else if(e.key==='t'||e.key==='T'){e.preventDefault();newMatch(true)}return}
+ if(menuOn){if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();D.lv=Math.max(0,Math.min(LV.length-1,D.lv+(e.key==='ArrowDown'?1:-1)));save();drawMenu();return}
+  if(e.key==='Enter'&&!(e.target.closest&&e.target.closest('.lv,.tg,#tutBtn'))){e.preventDefault();newMatch()}else if(e.key==='t'||e.key==='T'){e.preventDefault();newMatch(true)}return}
  if(resOn){if(e.key==='Tab'||e.key==='Enter'){e.preventDefault();newMatch()}else if(e.key==='Escape'){e.preventDefault();toMenu()}return}
  if(!G)return;
  if(e.key==='Tab'){e.preventDefault();newMatch(!!G.tut);return}
