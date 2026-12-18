@@ -65,12 +65,11 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 .tape.cpu{font-size:clamp(17px,2vw,24px);height:1.5em;opacity:.8}
 .tape .st>span{display:inline}
 /* かな入力：全角の文字（1文字＝1em）で並べる */
-.tape.kana{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.tape.kana{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
 .tape.you.kana{font-size:clamp(26px,3.6vw,44px)}
 .tape.kana .st{transform:translateX(calc(var(--o,0)*-1em))}
 .tape.kana .caret{transform:translateX(calc(var(--c,0)*1em));margin-left:-.03em}
 /* 見えない入力欄は画面の左上の隅に置く：日本語入力の変換・予測の窓はここに出るので、単語の帯に重ならない（2026-12-18） */
-#ime{position:fixed;left:2px;top:2px;width:2px;height:2px;opacity:0;border:0;padding:0;margin:0;resize:none;pointer-events:none;z-index:-1}
 /* 日本語：単語の上に漢字（かな）を小さく。幅に影響しないよう絶対配置 */
 /* 読みは自分の帯だけ。相手の帯は英語と同じ高さ・見た目（綱引きバーより上のレイアウトを英語と共通に） */
 body.ja .tape.you .wd{position:relative}
@@ -350,7 +349,6 @@ body:has(#menu.on) .tape .caret{visibility:hidden;animation:none}
   <div class="tug" id="tug"><span class="te you" id="tlP"></span><div class="tw" id="tw"><i class="bl"></i><i class="rd"></i><i class="pile in"></i><i class="pile out"></i><i class="hzs in"></i><i class="cn"></i><i class="hzs out"></i><i class="tkp in"></i><i class="tkp out"></i><i class="pj"></i><i class="pjp"></i><em class="md"></em></div><span class="te cpu" id="tlC"></span></div>
   <div class="cl you" id="clP"><i></i><b></b><em></em><span class="cap"></span><div class="inc" id="incP"></div><span class="mx" id="mxP">×1.0 · 0 keys</span></div>
   <div class="tape you" id="tapeP"><div class="st"></div></div>
-  <textarea id="ime" aria-label="kana input" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
   <div class="stat you"><span class="who"></span><span class="spd" id="wpmP">0</span><span class="acc" id="accP"></span></div>
  </div>
  <div class="cd" id="cd"></div>
@@ -522,15 +520,37 @@ const kanaOf=w=>JA_MAP[w]?JA_MAP[w].kana:w;
 const KV={};for(const [a,b] of ['かが','きぎ','くぐ','けげ','こご','さざ','しじ','すず','せぜ','そぞ','ただ','ちぢ','つづ','てで','とど','はばぱ','ひびぴ','ふぶぷ','へべぺ','ほぼぽ','うゔぅ','あぁ','いぃ','えぇ','おぉ','やゃ','ゆゅ','よょ','つっ','わゎ'].map(x=>[x[0],x.slice(1)]))KV[a]=(KV[a]||'')+b;
 const DAK={},HAN={};for(const x of ['かが','きぎ','くぐ','けげ','こご','さざ','しじ','すず','せぜ','そぞ','ただ','ちぢ','つづ','てで','とど','はば','ひび','ふぶ','へべ','ほぼ','うゔ'])DAK[x[0]]=x[1];for(const x of ['はぱ','ひぴ','ふぷ','へぺ','ほぽ'])HAN[x[0]]=x[1];
 const kanaJoin=v=>v.replace(/(.)[\u309B\u3099]/g,(m,a)=>DAK[a]||a).replace(/(.)[\u309C\u309A]/g,(m,a)=>HAN[a]||a);
-const kanaOk=(t,p)=>{if(!p)return true;if(p.length>t.length||p.slice(0,-1)!==t.slice(0,p.length-1))return false;const a=p[p.length-1],b=t[p.length-1];return a===b||(KV[a]||'').includes(b)};
+const kanaOk=(t,p)=>{if(!p)return true;if(p.length>t.length||p.slice(0,-1)!==t.slice(0,p.length-1))return false;const a=p[p.length-1],b=t[p.length-1];return a===b||DAK[a]===b||HAN[a]===b}; /* 途中の字は「濁点・半濁点を付ける前」だけ認める（か→が、は→ぱ）。小さい字は Shift で直接打つので途中扱いにしない */
 const tgtOf=(S,w,inp)=>km(S)?kanaOf(w):sj(S,w)?jaTarget(JA_MAP[w].kana,inp):w;
-const wordOk=(S,w,inp)=>km(S)?inp===kanaOf(w):sj(S,w)?jaExact(JA_MAP[w].kana,inp):inp===w;
+const wordOk=(S,w,inp)=>ko(S)?inp===w&&koBdOk(w,inp,S.bd):km(S)?inp===kanaOf(w):sj(S,w)?jaExact(JA_MAP[w].kana,inp):inp===w;
 const kj=(S,w)=>sj(S,w)&&!km(S)?`<span class="kj">${esc(JA_MAP[w].kana)}</span>`:''; // 読み（ひらがな）。ローマ字入力の自分の帯だけ
 const isJa=w=>sj(G&&G.P,w); // 自分の単語が日本語か（チュートリアルなど自分だけの判定に）
 const JA_WL=JA_WORDS.map(x=>x[0]);
+/* ===== 韓国語（2026-12-18）：2ボル式（두벌식）のキーを直接読み、ゲームの中で字を組み立てる（韓国語入力（IME）は使わない）。
+   単語の中身は「2ボル式で押すキーの並び」（Shift の字は大文字：ㄲ＝R など）。keys＝押すキーの数＋スペース。単語は英語と同じ199語・おじゃま91語 ===== */
+const KO_WORDS=[["wj","저"],["wk","자"],["ek","다"],["ak","마"],["ck","차"],["go","해"],["vk","파"],["ql","비"],["ro","개"],["rm","그"],["to","새"],["qo","배"],["tp","세"],["Qu","뼈"],["zh","코"],["an","무"],["vy","표"],["rp","게"],["wp","제"],["tks","산"],["qjf","벌"],["Ekd","땅"],["quf","별"],["Qkd","빵"],["wlq","집"],["dnl","위"],["anf","물"],["ans","문"],["cor","책"],["qha","봄"],["spt","넷"],["qlc","빛"],["qkq","밥"],["vnf","풀"],["qnf","불"],["rnl","귀"],["zjq","컵"],["enl","뒤"],["Rhc","꽃"],["tna","숨"],["Rna","꿈"],["Emt","뜻"],["Rmx","끝"],["tpt","셋"],["tnv","숲"],["qor","백"],["qkR","밖"],["qoa","뱀"],["enf","둘"],["qka","밤"],["Ejr","떡"],["dho","왜"],["aha","몸"],["rlwk","기자"],["djRo","어깨"],["vkeh","파도"],["dhQk","오빠"],["qhek","보다"],["Rkcl","까치"],["vheh","포도"],["rkrp","가게"],["dirn","야구"],["wnek","주다"],["aodn","매우"],["wkwn","자주"],["zjvl","커피"],["xhRl","토끼"],["rktn","가수"],["ckvy","차표"],["wlrn","지구"],["Qnfl","뿌리"],["ghtn","호수"],["qjtm","버스"],["zmrl","크기"],["Tmek","쓰다"],["zmek","크다"],["zkem","카드"],["dndb","우유"],["tlrP","시계"],["rhcn","고추"],["snrn","누구"],["dnwn","우주"],["wlvP","지폐"],["wnth","주소"],["qnah","부모"],["qpro","베개"],["anrp","무게"],["thEp","소떼"],["wntm","주스"],["qocn","배추"],["enqn","두부"],["tprP","세계"],["ekfr","닭"],["gmfr","흙"],["skan","나무"],["ehtl","도시"],["dldb","이유"],["dkwn","아주"],["dudn","여우"],["dkQk","아빠"],["qkek","바다"],["djwp","어제"],["gkfn","하루"],["Wkek","짜다"],["roal","개미"],["ahfo","모래"],["tlso","시내"],["ahwk","모자"],["rhrl","고기"],["rlck","기차"],["qhfk","보라"],["sbtm","뉴스"],["tkek","사다"],["tjek","서다"],["clek","치다"],["xkek","타다"],["ektl","다시"],["tkwk","사자"],["rhfo","고래"],["ahrl","모기"],["snsk","누나"],["thfl","소리"],["duwk","여자"],["rkwl","가지"],["alfo","미래"],["rkek","가다"],["wkek","자다"],["durl","여기"],["rjrl","거기"],["skawk","남자"],["rmfwk","글자"],["rjeek","걷다"],["rPwjf","계절"],["rktma","가슴"],["claeo","침대"],["wjqtl","접시"],["soato","냄새"],["rmfmt","그릇"],["gkrry","학교"],["Enlek","뛰다"],["Tltek","씻다"],["emeek","듣다"],["gkaRp","함께"],["anfmv","무릎"],["dlfrl","일기"],["cjtWo","첫째"],["qoRhq","배꼽"],["ajswj","먼저"],["skfTl","날씨"],["tnrwp","숙제"],["vuswl","편지"],["qkswl","반지"],["gbdlf","휴일"],["cnrrn","축구"],["qjfTj","벌써"],["answp","문제"],["vhrvh","폭포"],["rnrtn","국수"],["soaql","냄비"],["guswo","현재"],["Ekfrl","딸기"],["djswp","언제"],["cnqek","춥다"],["enfWo","둘째"],["qndjz","부엌"],["tnqkr","수박"],["ekfqlc","달빛"],["gotqlc","햇빛"],["dirrnr","약국"],["wndrnr","중국"],["dPQmek","예쁘다"],["dlfrek","읽다"],["toaanf","샘물"],["wjdekq","정답"],["qkfrek","밝다"],["rhdcor","공책"],["Rhcdlv","꽃잎"],["tmfvma","슬픔"],["qnfRhc","불꽃"],["cortkd","책상"],["dirthr","약속"],["rufrhk","결과"],["gkrtod","학생"],["dlfgkek","일하다"],["antjqek","무섭다"],["ejswlek","던지다"],["dlsxjspt","인터넷"],["ehlswkd","된장"],["rhddnjs","공원"],["qlenfrl","비둘기"],["quddnjs","병원"],["tmfvmek","슬프다"],["zjavbxj","컴퓨터"],["ehrtnfl","독수리"],["dnjstnddl","원숭이"],["anfrhrl","물고기"],["EkEmtgkek","따뜻하다"],["djEjgrp","어떻게"],["wjddnjs","정원"]];
+const KO_GAR=[["dudghk","영화"],["ekfqlc","달빛"],["wjatla","점심"],["ckdans","창문"],["snsanf","눈물"],["qkdqjq","방법"],["qufqlc","별빛"],["dntdma","웃음"],["torRkf","색깔"],["qkQmek","바쁘다"],["gotqlc","햇빛"],["rkswkd","간장"],["enlWhr","뒤쪽"],["tkdvna","상품"],["dirrnr","약국"],["wndrnr","중국"],["dPQmek","예쁘다"],["dlfrek","읽다"],["dkswek","앉다"],["toaanf","샘물"],["tnlqek","쉽다"],["djfrnf","얼굴"],["clfvks","칠판"],["rudckf","경찰"],["Rnathr","꿈속"],["dlfrhq","일곱"],["wjdekq","정답"],["Qkfrkd","빨강"],["akfrek","맑다"],["qnrWhr","북쪽"],["answkd","문장"],["dufthl","열쇠"],["gkrtod","학생"],["emfvks","들판"],["rufrhk","결과"],["qkfrek","밝다"],["rhdcor","공책"],["cortkd","책상"],["dirthr","약속"],["Rhcdlv","꽃잎"],["tmfvma","슬픔"],["Rnarlf","꿈길"],["Wkfqek","짧다"],["qnfRhc","불꽃"],["dnlWhr","위쪽"],["qkqtkd","밥상"],["qnsghd","분홍"],["rlQmek","기쁘다"],["akdntm","마우스"],["anwlro","무지개"],["qodnek","배우다"],["qkdans","방문"],["godqhr","행복"],["ehdWhr","동쪽"],["rhrnak","고구마"],["ehdanf","동물"],["gksrnr","한국"],["cjsend","천둥"],["tlsans","신문"],["tjsanf","선물"],["skQmek","나쁘다"],["Qkfmek","빠르다"],["rmrwkd","극장"],["todrkr","생각"],["skaWhr","남쪽"],["ehdtod","동생"],["tjstod","선생"],["thssla","손님"],["clscjr","친척"],["todtjs","생선"],["zhRlfl","코끼리"],["qkdthd","방송"],["rkdanf","강물"],["wldnro","지우개"],["qkrnsl","바구니"],["ckadhl","참외"],["wlfans","질문"],["rornfl","개구리"],["rhkdrh","광고"],["ekffur","달력"],["dnsehd","운동"],["wkdrkq","장갑"],["sjfqek","넓다"],["duejfq","여덟"],["wkaRks","잠깐"],["ehdghk","동화"],["toddlf","생일"],["qkdgkr","방학"],["dmadkr","음악"],["tlsqkf","신발"],["ekdrms","당근"]];
+const KO_MAP={};for(const [k,h] of KO_WORDS.concat(KO_GAR))KO_MAP[k]=h;
+const KO_WL=KO_WORDS.map(x=>x[0]);
+const GBL_KO={};for(const k of KO_WL)(GBL_KO[k.length]=GBL_KO[k.length]||[]).push(k);
+const KO_J={q:'ㅂ',Q:'ㅃ',w:'ㅈ',W:'ㅉ',e:'ㄷ',E:'ㄸ',r:'ㄱ',R:'ㄲ',t:'ㅅ',T:'ㅆ',y:'ㅛ',u:'ㅕ',i:'ㅑ',o:'ㅐ',O:'ㅒ',p:'ㅔ',P:'ㅖ',a:'ㅁ',s:'ㄴ',d:'ㅇ',f:'ㄹ',g:'ㅎ',h:'ㅗ',j:'ㅓ',k:'ㅏ',l:'ㅣ',z:'ㅋ',x:'ㅌ',c:'ㅊ',v:'ㅍ',b:'ㅠ',n:'ㅜ',m:'ㅡ'};
+const KO_CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',KO_JUNG='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',KO_JONG=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const KO_CV={'ㅗㅏ':'ㅘ','ㅗㅐ':'ㅙ','ㅗㅣ':'ㅚ','ㅜㅓ':'ㅝ','ㅜㅔ':'ㅞ','ㅜㅣ':'ㅟ','ㅡㅣ':'ㅢ'},KO_CF={'ㄱㅅ':'ㄳ','ㄴㅈ':'ㄵ','ㄴㅎ':'ㄶ','ㄹㄱ':'ㄺ','ㄹㅁ':'ㄻ','ㄹㅂ':'ㄼ','ㄹㅅ':'ㄽ','ㄹㅌ':'ㄾ','ㄹㅍ':'ㄿ','ㄹㅎ':'ㅀ','ㅂㅅ':'ㅄ'},KO_SPLIT={};for(const k in KO_CF)KO_SPLIT[KO_CF[k]]=[k[0],k[1]];
+const koV=j=>KO_JUNG.includes(j)&&j.length===1;
+// キーの並び → ハングル（2ボル式の組み立て：子音が次の母音の前に来たら次の字の頭に移る）
+function koAssemble(keys){const out=[];let c=null,v=null,f=null;const flush=()=>{if(c&&v)out.push(String.fromCharCode(0xAC00+(KO_CHO.indexOf(c)*21+KO_JUNG.indexOf(v))*28+KO_JONG.indexOf(f||'')));else if(c||v)out.push(c||v);c=v=f=null};
+ for(const k of keys){const j=KO_J[k]||KO_J[k.toLowerCase()];if(!j)continue;
+  if(!koV(j)){if(v==null){if(c!=null)flush();c=j}else if(c==null){flush();c=j}else if(f==null){if(KO_JONG.includes(j))f=j;else{flush();c=j}}else if(KO_CF[f+j])f=KO_CF[f+j];else{flush();c=j}}
+  else{if(v==null){v=j}else if(f==null){if(KO_CV[v+j]&&c!=null)v=KO_CV[v+j];else{flush();v=j}}else{let nc;if(KO_SPLIT[f]){nc=KO_SPLIT[f][1];f=KO_SPLIT[f][0]}else{nc=f;f=null}flush();c=nc;v=j}}}
+ flush();return out.join('')}
+const ko=S=>!!(S&&S.lang==='ko');
+// 韓国語の今の単語：合っている所までを組み立てて表示、間違えたら次の字を赤く
+function koRender(w,inp,bd){const H=KO_MAP[w]||w;let j=0;while(j<inp.length&&inp[j]===w[j])j++;bd=(bd||[]).filter(x=>x>0&&x<inp.length);for(const b of bd)if(b<j&&koSeg(w,bd.filter(x=>x<=b))!==koAssemble(w)){j=b;break}const a=koSeg(inp.slice(0,j),bd.filter(x=>x<j)),bad=j<inp.length;
+ let h=a?`<span class="o">${esc(a)}</span>`:'';let n=a.length;if(bad){h+=`<span class="b">${esc(H[n]||'•')}</span>`;n++}h+=esc(H.slice(n));return {h,len:a.length+(bad?1:0)}}
+
 const GBL_JA={};for(const [r] of JA_WORDS)(GBL_JA[r.length]=GBL_JA[r.length]||[]).push(r);
 const LANG={en:{WL:COMMON,GAR:null,GB:null},ja:{WL:null,GAR:null,GB:null}};
-function garWord(L,i){const s=G.gseq[L]||(G.gseq[L]=[]),A=L==='ja'?JA_GAR.map(x=>x[0]):GAR;while(s.length<=i){let w;do{w=A[Math.floor(G.grng()*A.length)]}while(s.length&&w===s[s.length-1]);s.push(w)}return s[i]}
+function garWord(L,i){const s=G.gseq[L]||(G.gseq[L]=[]),A=L==='ja'?JA_GAR.map(x=>x[0]):L==='ko'?KO_GAR.map(x=>x[0]):GAR;while(s.length<=i){let w;do{w=A[Math.floor(G.grng()*A.length)]}while(s.length&&w===s[s.length-1]);s.push(w)}return s[i]}
 
 /* ===== storage ===== */
 const KEY='keystorm-en-v2';
@@ -619,14 +639,14 @@ const wmul=()=>1; // 倍率は撃つときにかけるので、着水時には�
 const landWords=p=>Math.round(p/PTS_PER_WORD*wmul());
 let G=null;
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const WLOf=L=>L==='ja'?JA_WL:COMMON;
+const WLOf=L=>L==='ja'?JA_WL:L==='ko'?KO_WL:COMMON;
 function seqWord(L,i){const s=G.seq[L]||(G.seq[L]=[]),A=WLOf(L);while(s.length<=i){let w;do{w=A[Math.floor(G.rng()*A.length)]}while(s.length&&w===s[s.length-1]);s.push(w)}return s[i]}
 function mkSide(isP){return {isP,q:[],seqI:0,inp:'',charge:0,chain:0,pend:[],maxFire:0,sent:0,recv:0,offs:0,counters:0,fires:0,keys:0,good:0,chars:0,words:0,miss:0,qh:[[0,0]],rk:0,ek:0,sec:[],fev:[],cc:[0,0,0,0],dirty:true,done:[],base:0,off:null}}
 const debt=S=>S.q.reduce((a,x)=>a+(x.d?KEYS(x.w):0),0); // たまり＝たまっている単語の keys の合計
 function filler(S){S.q.push({w:seqWord(S.lang,S.seqI++),g:false,d:false});S.dirty=true}
 function refill(S){while(S.q.length<MINQ)filler(S)}
 const GBL={};for(const w of COMMON)(GBL[w.length]=GBL[w.length]||[]).push(w);
-function addGarKeys(S,n){n+=S.gc||0;S.gc=0;while(n>0){if(n===1){S.gc=1;break}const L=n>=9||n===7?6:n===8?3:n-1;const GB=S.lang==='ja'?GBL_JA:GBL,LL=GB[L]?L:Object.keys(GB).map(Number).filter(x=>x<=L).pop(),w=L===6?garWord(S.lang,S.garI=(S.garI||0)+1):GB[LL][Math.floor(G.grng()*GB[LL].length)];S.q.push({w,g:true,d:true});n-=L+1}S.dirty=true}
+function addGarKeys(S,n){n+=S.gc||0;S.gc=0;while(n>0){if(n===1){S.gc=1;break}const L=n>=9||n===7?6:n===8?3:n-1;const GB=S.lang==='ja'?GBL_JA:S.lang==='ko'?GBL_KO:GBL,LL=GB[L]?L:Object.keys(GB).map(Number).filter(x=>x<=L).pop(),w=L===6?garWord(S.lang,S.garI=(S.garI||0)+1):GB[LL][Math.floor(G.grng()*GB[LL].length)];S.q.push({w,g:true,d:true});n-=L+1}S.dirty=true}
 // 雨の単語は2人で共通の列から（k番目の雨は2人とも同じ単語＝同じ keys。2026-12-18）
 const RAIN_GAP=PREV+3; // 見えるのは今の単語と次の3語。雨はそれより2語ぶん余白をとり、今の単語から数えて7語目以降に入れる
 // k番目の雨は、英語の単語の長さの分布から長さを1つ決め（2人で共通）、それぞれの言語でその長さの単語を選ぶ。言語が違っても同じ keys、同じ言語なら同じ単語
@@ -787,10 +807,10 @@ function newMatch(tut){
  if(!tut){const cd=$('#cd');if(cd){cd._n=3;cd.innerHTML='<b>3</b>';cd.classList.add('on')}}
  layoutGame();requestAnimationFrame(()=>requestAnimationFrame(layoutGame));
  const lv=LV[D.lv];
- G={lv,rng:mulberry(Math.random()*1e9|0),grng:mulberry(Math.random()*1e9|0),rrng:mulberry(Math.random()*1e9|0),seq:{},gseq:{},rseq:[],t:0,count:tut?0:3,over:false,supT:0,warnT:0,storm:false,lang:D.lang==='ja'?'ja':'en'};document.body.classList.toggle('ja',G.lang==='ja'&&D.input!=='kana');
+ G={lv,rng:mulberry(Math.random()*1e9|0),grng:mulberry(Math.random()*1e9|0),rrng:mulberry(Math.random()*1e9|0),seq:{},gseq:{},rseq:[],t:0,count:tut?0:3,over:false,supT:0,warnT:0,storm:false,lang:['ja','ko'].includes(D.lang)?D.lang:'en'};document.body.classList.toggle('ja',G.lang==='ja'&&D.input!=='kana');
  hideTut();$('#tri')&&($('#tri').innerHTML='');
- G.P=mkSide(true);G.C=mkSide(false);G.P.lang=G.lang;G.C.lang=tut?G.lang:(D.olang==='ja'?'ja':'en'); // 相手の言語は設定で（チュートリアルは自分と同じ）
- G.P.kb='';$('#tapeP').classList.toggle('kana',km(G.P));if(km(G.P))imeFocus();
+ G.P=mkSide(true);G.C=mkSide(false);G.P.lang=G.lang;G.C.lang=tut?G.lang:(['ja','ko'].includes(D.olang)?D.olang:'en'); // 相手の言語は設定で（チュートリアルは自分と同じ）
+ G.P.kb='';$('#tapeP').classList.toggle('kana',km(G.P)||ko(G.P));$('#tapeC').classList.toggle('kana',ko(G.C)); // 全角の字（かな・ハングル）は1文字＝1emでそろえる
  // 開始時から5語たまった状態にする（打つとゲージが回復することに気づけるように）
  for(const S of [G.P,G.C]){refill(S);for(let i=0;i<START_D;i++)addDebt(S,false);S.qh=[[0,debt(S)]]}
  G.bot=new Bot(G.C,lv);
@@ -821,8 +841,8 @@ function confirm(S){
   if(S.isP)A.miss();
  }
  {const a=S.inp,w=tg;for(let i=0;i<Math.min(a.length,w.length);i++)S.cc[a[i]===w[i]?0:1]++;S.cc[2]+=Math.max(0,a.length-w.length);S.cc[3]+=Math.max(0,w.length-a.length);S.cc[0]++} // 文字数の内訳：正しい・間違い・余分・抜け（確定のスペースは正しいに数える）
- S.done.push({w:ok?(sj(S,it.w)?S.inp:it.w):tg,g:it.g,ok,typed:S.inp,k:it.w});S.kb=''; // 日本語は、打った打ち方（間違いは合う打ち方）で残す
- S.q.shift();S.inp='';refill(S);S.dirty=true;
+ S.done.push(ko(S)?{w:KO_MAP[it.w]||it.w,g:it.g,ok,typed:koSeg(S.inp,S.bd),k:it.w,ko:1}:{w:ok?(sj(S,it.w)?S.inp:it.w):tg,g:it.g,ok,typed:S.inp,k:it.w});S.kb=''; // 日本語は、打った打ち方（間違いは合う打ち方）で残す
+ S.q.shift();S.inp='';S.bd=[];S.kc=false;refill(S);S.dirty=true;
 }
 function fire(S){
  if(S.charge<=0)return;
@@ -863,34 +883,38 @@ function dropFx(){
 }
 
 /* ===== player input ===== */
-/* ===== かな入力（2026-12-18）：見えない入力欄で日本語入力（IME）の入力中の文字を読む。monkeytype の japanese hiragana と違い、Enter で確定しなくても打った分がそのまま入る。
-   スペース＝単語の確定（変換させないよう入力欄をいったん外して戻す）、Enter＝撃つ。keys は単語ごとに「いちばん短いローマ字の打鍵数」で数える ===== */
-function imeFocus(){const t=$('#ime');if(t&&document.activeElement!==t){t.value='';t.focus({preventScroll:true})}}
-function imeReset(){const t=$('#ime');if(!t)return;G&&(G.imeR=true);t.blur();t.value='';t.focus({preventScroll:true});G&&(G.imeR=false);if(G)G.P.kb=G.P.inp}
-function kanaInput(v){const S=G.P;if(!km(S)||G.over||G.count>0||(G.tut&&G.tut.talk))return;const it=S.q[0],t=kanaOf(it.w);v=kanaJoin(v.replace(/[^\u3041-\u3096\u30fc\u3099-\u309c]/g,'')).replace(/[\u3099-\u309c]/g,'');
- if(v.length>t.length+6)v=v.slice(0,t.length+6);
- if(v!==S.inp){if(v.length>S.inp.length||(v.length===S.inp.length&&v.length)){const n=Math.max(1,v.length-S.inp.length);for(let i=0;i<n;i++){S.keys++;const p=v.slice(0,v.length-n+i+1);if(kanaOk(t,p))S.good++;else S.ek++}A.click()}S.inp=v;drawRow(S)}}
-function imeInit(){const t=$('#ime');if(!t)return;
- t.addEventListener('compositionstart',()=>{if(G)G.P.kb=G.P.inp});
- t.addEventListener('compositionupdate',e=>{if(!G||G.imeR)return;const d=e.data||'';kanaInput(G.P.kb+d);
-  // 入力中の文字がかなだけ（ローマ字の打ちかけがない）なら、すぐ取り込んで日本語入力側の未確定を空にする。
-  // こうすると Enter・スペースを押したときに未確定の文字がなく、1回で撃つ・確定できる（キーが届かないブラウザでも）
-  if(d&&!/[a-zA-Z\uFF21-\uFF5A]/.test(d)){const S=G.P;setTimeout(()=>{if(G&&G.P===S&&km(S)){imeReset()}},0)}});
- t.addEventListener('compositionend',e=>{if(!G||G.imeR)return;kanaInput(G.P.kb+(e.data||''));G.P.kb=G.P.inp;t.value=''});
- t.addEventListener('input',e=>{if(!G||e.isComposing||G.imeR)return;const v=t.value;t.value='';if(v)kanaInput(G.P.inp+v);G.P.kb=G.P.inp});
- document.addEventListener('pointerdown',()=>{if(G&&km(G.P))setTimeout(imeFocus,0)})}
-function kanaKey(e){const S=G.P,c=e.code,comp=e.isComposing||e.key==='Process';
- if(c==='Space'){e.preventDefault();if(comp)imeReset();if(S.inp){S.rk++;confirm(S)}S.kb='';A.click();drawRow(S);return true}
- if(c==='Enter'||c==='NumpadEnter'){e.preventDefault();if(comp)imeReset();fire(S);return true}
- if(c==='Backspace'&&!comp){e.preventDefault();if(S.inp){S.inp=(e.ctrlKey||e.altKey||e.metaKey)?'':S.inp.slice(0,-1);S.kb=S.inp;drawRow(S)}return true}
- if(/^(Key|Digit|Minus|Equal|Bracket|Semicolon|Quote|Backslash|Comma|Period|Slash|Intl|Backquote)/.test(c)){S.rk++;imeFocus()} // raw：実際に押したキーの数
- return false}
+/* ===== かな入力（2026-12-18 改）：日本語入力（IME）を使わず、JIS かな配列のキーの位置（e.code）を直接読む。
+   日本語入力のオン・オフやローマ字／かなの切り替えに関係なく打てる。゛・゜は前の字にくっつける（か＋゛＝が）。
+   Backspace は1文字ずつ（が は ゛ ごと消える＝ふだんの日本語入力と同じ）。keys は単語ごとに「いちばん短いローマ字の打鍵数」で数える ===== */
+const KANA_N={Digit1:'ぬ',Digit2:'ふ',Digit3:'あ',Digit4:'う',Digit5:'え',Digit6:'お',Digit7:'や',Digit8:'ゆ',Digit9:'よ',Digit0:'わ',Minus:'ほ',Equal:'へ',IntlYen:'ー',
+ KeyQ:'た',KeyW:'て',KeyE:'い',KeyR:'す',KeyT:'か',KeyY:'ん',KeyU:'な',KeyI:'に',KeyO:'ら',KeyP:'せ',BracketLeft:'゛',BracketRight:'゜',
+ KeyA:'ち',KeyS:'と',KeyD:'し',KeyF:'は',KeyG:'き',KeyH:'く',KeyJ:'ま',KeyK:'の',KeyL:'り',Semicolon:'れ',Quote:'け',Backslash:'む',
+ KeyZ:'つ',KeyX:'さ',KeyC:'そ',KeyV:'ひ',KeyB:'こ',KeyN:'み',KeyM:'も',Comma:'ね',Period:'る',Slash:'め',IntlRo:'ろ'};
+const KANA_S={Digit3:'ぁ',Digit4:'ぅ',Digit5:'ぇ',Digit6:'ぉ',Digit7:'ゃ',Digit8:'ゅ',Digit9:'ょ',Digit0:'を',KeyE:'ぃ',KeyZ:'っ'};
+function kanaKey(e){const S=G.P,c=e.code;
+ if(c==='Space'){e.preventDefault();if(S.inp){S.rk++;confirm(S)}A.click();drawRow(S);return true}
+ if(c==='Enter'||c==='NumpadEnter'){e.preventDefault();fire(S);return true}
+ if(c==='Backspace'){e.preventDefault();if(S.inp){S.inp=(e.ctrlKey||e.altKey||e.metaKey)?'':S.inp.slice(0,-1);drawRow(S)}return true}
+ if(e.ctrlKey||e.metaKey||e.altKey)return false;
+ const ch=(e.shiftKey&&KANA_S[c])||KANA_N[c];if(!ch)return false;
+ e.preventDefault();const t=kanaOf(S.q[0].w);if(S.inp.length>=t.length+6)return true;
+ let v;if(ch==='゛'||ch==='゜'){const m=(ch==='゛'?DAK:HAN)[S.inp.slice(-1)];v=m?S.inp.slice(0,-1)+m:S.inp+ch}else v=S.inp+ch;
+ S.keys++;S.rk++;if(kanaOk(t,v))S.good++;else S.ek++;S.inp=v;A.click();drawRow(S);return true}
+/* 韓国語の Backspace（2026-12-18）：ふだんの韓国語入力と同じく、組み立て中の最後の字は1キーずつ、組み立て終わった前の字は1文字ごと消す。
+   S.kc＝最後の字が組み立て中か。S.bd＝字の切れ目（消したときに子音が前の字に戻ってくっつかないよう、ここで字を分ける） */
+const koSeg=(inp,bd)=>{let s='',p=0;for(const b of (bd||[]))if(b>p&&b<inp.length){s+=koAssemble(inp.slice(p,b));p=b}return s+koAssemble(inp.slice(p))};
+const koBdOk=(w,inp,bd)=>{const b=(bd||[]).filter(x=>x>0&&x<inp.length);return !b.length||koSeg(w,b)===koAssemble(w)};
+function koBack(S){const inp=S.inp,bd=(S.bd||[]).filter(x=>x<inp.length),A0=koSeg(inp,bd),P=A0.slice(0,-1);
+ const lastStart=()=>{for(let k=inp.length-1;k>0;k--)if(koSeg(inp.slice(0,k),bd.filter(x=>x<k))===P)return k;return 0};
+ if(S.kc){const n=inp.slice(0,-1);let b=bd.filter(x=>x<n.length),a=koSeg(n,b);if(!a.startsWith(P)){b=b.concat(lastStart()).sort((x,y)=>x-y);a=koSeg(n,b)}S.inp=n;S.bd=b;if(a.length<A0.length)S.kc=false} /* 組み立て中の字を消し切ったら組み立ては終わり、前の字（字母だけの ㄴ なども）は確定扱い（Windows の Microsoft IME と同じ） */
+ else{const k=lastStart();S.inp=inp.slice(0,k);S.bd=bd.filter(x=>x<k)}}
 function pkey(e){
  if(km(G.P)&&kanaKey(e))return;
  const S=G.P,k=e.key;
  if(k===' '){e.preventDefault();if(S.inp){S.rk++;confirm(S)}A.click();drawRow(S);return}
  if(k==='Enter'){e.preventDefault();fire(S);return}
- if(k==='Backspace'){e.preventDefault();if(!S.inp)return;S.inp=(e.ctrlKey||e.altKey||e.metaKey)?'':S.inp.slice(0,-1);drawRow(S);return}
+ if(k==='Backspace'){e.preventDefault();if(!S.inp)return;if(e.ctrlKey||e.altKey||e.metaKey){S.inp='';S.bd=[];S.kc=false}else if(ko(S))koBack(S);else S.inp=S.inp.slice(0,-1);drawRow(S);return}
+ if(ko(S)){if(e.ctrlKey||e.metaKey||e.altKey||!/^Key[A-Z]$/.test(e.code))return;e.preventDefault();let c=e.code[3].toLowerCase();if(e.shiftKey&&'qwertop'.includes(c))c=c.toUpperCase();const w=S.q[0].w;if(S.inp.length>=w.length+6)return;if(!S.kc&&S.inp)S.bd=(S.bd||[]).concat(S.inp.length);S.kc=true;S.keys++;S.rk++;if(c===w[S.inp.length]&&koBdOk(w,S.inp+c,S.bd))S.good++;else S.ek++;S.inp+=c;A.click();drawRow(S);return}
  if(k.length!==1||e.ctrlKey||e.metaKey||e.altKey||!/[a-z]/i.test(k))return;
  e.preventDefault();
  if(km(S))return; // かな入力のときはローマ字の打鍵は使わない（日本語入力をオンに）
@@ -995,15 +1019,15 @@ function drawRow(S){
  const nb=Math.max(0,S.done.length-8);
  let shift=0;for(let i=S.base;i<nb;i++)shift+=dlen(S.done[i])+1;
  const parts=[];let start=0;
- for(let i=nb;i<S.done.length;i++){const d=S.done[i];parts.push(`<span class="wd dn${d.g?' g':''}${d.ok?'':' er'}">${kj(S,d.k)}${d.ok?d.w:letters(d.w,d.typed)}</span>`);start+=dlen(d)+1}
- const it=S.q[0];
- parts.push(`<span class="wd cur${it.g?' g':''}">${kj(S,it.w)}${km(S)?kletters(kanaOf(it.w),S.inp):letters(tgtOf(S,it.w,S.inp),S.inp)}<i class="caret${S.inp?'':' idle'}" style="--c:${S.inp.length}"></i></span>`);
- for(let i=1;i<=PREV&&i<S.q.length;i++)parts.push(`<span class="wd${S.q[i].g?' g':''}">${kj(S,S.q[i].w)}${km(S)?kanaOf(S.q[i].w):S.q[i].w}</span>`);
- const off=smooth?start+S.inp.length:start;
+ for(let i=nb;i<S.done.length;i++){const d=S.done[i];parts.push(`<span class="wd dn${d.g?' g':''}${d.ok?'':' er'}">${kj(S,d.k)}${d.ko?(d.ok?esc(d.w):`<span class="b">${esc(d.w)}</span>`):d.ok?d.w:letters(d.w,d.typed)}</span>`);start+=dlen(d)+1}
+ const it=S.q[0],KR=ko(S)?koRender(it.w,S.inp,S.bd):null,cl=KR?KR.len:S.inp.length; // 韓国語は組み立てた字の数でカーソルを置く
+ parts.push(`<span class="wd cur${it.g?' g':''}">${kj(S,it.w)}${KR?KR.h:km(S)?kletters(kanaOf(it.w),S.inp):letters(tgtOf(S,it.w,S.inp),S.inp)}<i class="caret${S.inp?'':' idle'}" style="--c:${cl}"></i></span>`);
+ for(let i=1;i<=PREV&&i<S.q.length;i++)parts.push(`<span class="wd${S.q[i].g?' g':''}">${kj(S,S.q[i].w)}${km(S)?kanaOf(S.q[i].w):ko(S)?esc(KO_MAP[S.q[i].w]||S.q[i].w):S.q[i].w}</span>`);
+ const off=smooth?start+cl:start;
  if(shift&&S.off!=null&&smooth){
-  st.style.transition='none';st.innerHTML=parts.join(km(S)?'\u3000':' ');
+  st.style.transition='none';st.innerHTML=parts.join(km(S)||ko(S)?'\u3000':' ');
   st.style.setProperty('--o',S.off-shift);void st.offsetWidth;st.style.transition='';
- }else st.innerHTML=parts.join(km(S)?'\u3000':' '); // かな入力は全角（1文字＝1em）でそろえる
+ }else st.innerHTML=parts.join(km(S)||ko(S)?'\u3000':' '); // かな入力は全角（1文字＝1em）でそろえる
  st.style.setProperty('--o',off);
  S.base=nb;S.off=off;
 }
@@ -1290,7 +1314,7 @@ function drawMenu(){
  $('#recNote').textContent=myWpm()?`Your recent average: ~${Math.round(sp(myWpm()*5))} ${SU()}. Stronger opponents block and time their shots better.`:'Stronger opponents block and time their shots better.';
  $('#tutNote').textContent=D.hist.length?'Use a physical keyboard':'New here? Start with the tutorial (physical keyboard required)';
  $('#tMot').textContent='motion: '+(D.motion==='smooth'?'smooth':'instant');$('#tMot').setAttribute('aria-pressed',D.motion==='smooth');
- $('#tSfx').setAttribute('aria-pressed',D.sfx);$('#tClick').setAttribute('aria-pressed',D.click);$('#tUnit').textContent='speed: '+SU();$('#tLang').textContent='words: '+(D.lang==='ja'?'japanese':'english');$('#tInput').textContent='input: '+(D.input==='kana'?'kana':'romaji');$('#tInput').style.display=D.lang==='ja'?'':'none';$('#tOpp').textContent='opponent: '+(D.olang==='ja'?'japanese':'english');
+ $('#tSfx').setAttribute('aria-pressed',D.sfx);$('#tClick').setAttribute('aria-pressed',D.click);$('#tUnit').textContent='speed: '+SU();$('#tLang').textContent='words: '+({en:'english',ja:'japanese',ko:'korean'}[D.lang]||'english');$('#tInput').textContent='input: '+(D.input==='kana'?'kana':'romaji');$('#tInput').style.display=D.lang==='ja'?'':'none';$('#tOpp').textContent='opponent: '+({en:'english',ja:'japanese',ko:'korean'}[D.olang]||'english');
 }
 /* ===== tutorial ===== */
 // talk=ゲームを止めて説明（画面を暗くし、枠で囲んで吹き出し）。task=画面はそのまま、指示どおりに操作すると進む
@@ -1371,8 +1395,8 @@ document.addEventListener('click',e=>{
  else if(t.id==='tMot'){D.motion=D.motion==='smooth'?'step':'smooth';save();drawMenu();if(G){G.P.off=G.C.off=null;drawRow(G.P);drawRow(G.C)}t.blur()}
  else if(t.id==='tSfx'){D.sfx=!D.sfx;save();drawMenu()}
  else if(t.id==='tClick'){D.click=!D.click;save();drawMenu();A.init()}
- else if(t.id==='tLang'){D.lang=D.lang==='ja'?'en':'ja';save();drawMenu();t.blur();if(G&&!G.over&&!$('#menu').classList.contains('on'))newMatch(!!G.tut)} // 単語の言語：試合中に切り替えたら、その言語でやり直す
- else if(t.id==='tInput'||t.id==='tOpp'){if(t.id==='tInput')D.input=D.input==='kana'?'romaji':'kana';else D.olang=D.olang==='ja'?'en':'ja';save();drawMenu();t.blur();if(G&&!G.over&&!$('#menu').classList.contains('on'))newMatch(!!G.tut)} // 入力方式・相手の言語：試合中に切り替えたらやり直す
+ else if(t.id==='tLang'){D.lang=D.lang==='en'?'ja':D.lang==='ja'?'ko':'en';save();drawMenu();t.blur();if(G&&!G.over&&!$('#menu').classList.contains('on'))newMatch(!!G.tut)} // 単語の言語：試合中に切り替えたら、その言語でやり直す
+ else if(t.id==='tInput'||t.id==='tOpp'){if(t.id==='tInput')D.input=D.input==='kana'?'romaji':'kana';else D.olang=D.olang==='ja'?'ko':D.olang==='ko'?'en':'ja';save();drawMenu();t.blur();if(G&&!G.over&&!$('#menu').classList.contains('on'))newMatch(!!G.tut)} // 入力方式・相手の言語：試合中に切り替えたらやり直す
  else if(t.id==='tUnit'){D.su=D.su==='wpm'?'kpm':'wpm';save();drawMenu();t.blur();if(G){G.spdT=-9}if($('#result').classList.contains('on')&&G&&G.rd){const k=$('#resKpm');if(k)k.innerHTML=G.rd.spdHtml();drawResult()}}
 });
 document.addEventListener('keydown',e=>{
@@ -1390,7 +1414,7 @@ document.addEventListener('keydown',e=>{
 
 function setHdr(){const h=$('header');if(h)document.documentElement.style.setProperty('--hdr',Math.ceil(h.getBoundingClientRect().height)+'px')}
 addEventListener('resize',setHdr);
-function boot(d){setHdr();imeInit();if(d&&d.D)D={...D,...d.D};skyInit();drawMenu();requestAnimationFrame(frame)}
+function boot(d){setHdr();if(d&&d.D)D={...D,...d.D};skyInit();drawMenu();requestAnimationFrame(frame)}
 window.claude?.hot?.snapshot?.(()=>({D}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
