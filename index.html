@@ -546,8 +546,12 @@ function koAssemble(keys){const out=[];let c=null,v=null,f=null;const flush=()=>
  flush();return out.join('')}
 const ko=S=>!!(S&&S.lang==='ko');
 // 韓国語の今の単語：合っている所までを組み立てて表示、間違えたら次の字を赤く
-function koRender(w,inp,bd){const H=KO_MAP[w]||w;let j=0;while(j<inp.length&&inp[j]===w[j])j++;bd=(bd||[]).filter(x=>x>0&&x<inp.length);for(const b of bd)if(b<j&&koSeg(w,bd.filter(x=>x<=b))!==koAssemble(w)){j=b;break}const a=koSeg(inp.slice(0,j),bd.filter(x=>x<j)),bad=j<inp.length;
- let h=a?`<span class="o">${esc(a)}</span>`:'';let n=a.length;if(bad){h+=`<span class="b">${esc(H[n]||'•')}</span>`;n++}h+=esc(H.slice(n));return {h,len:a.length+(bad?1:0)}}
+/* 韓国語の今の単語（2026-12-18 改）：英語・かなと同じく、打った字の数だけカーソルが進む。合っている字は緑、違う位置はお題の字を赤、
+   お題より長く打った分は打った字をそのまま出す。打つキーは単語の長さ＋6まで（それ以上は入らない） */
+function koRender(w,inp,bd){const H=KO_MAP[w]||w;let j=0;while(j<inp.length&&inp[j]===w[j])j++;bd=(bd||[]).filter(x=>x>0&&x<inp.length);for(const b of bd)if(b<j&&koSeg(w,bd.filter(x=>x<=b))!==koAssemble(w)){j=b;break}
+ const a=koSeg(inp.slice(0,j),bd.filter(x=>x<j)),T=koSeg(inp,bd),off=a&&T.slice(0,a.length)!==a?1:0,n=T.length+off;let h=''; /* off：間違えたキーが合っている字にくっついた（기＋ㅂ＝깁）。そのキーは次の字の分として数える */
+ for(let i=0;i<Math.max(H.length,n);i++)h+=i<a.length?`<span class="o">${esc(a[i])}</span>`:i>=n?esc(H[i]):i<H.length?`<span class="b">${esc(H[i])}</span>`:`<span class="x">${esc(T[i-off])}</span>`;
+ return {h,len:n,full:Math.max(H.length,n)}}
 
 const GBL_JA={};for(const [r] of JA_WORDS)(GBL_JA[r.length]=GBL_JA[r.length]||[]).push(r);
 const LANG={en:{WL:COMMON,GAR:null,GB:null},ja:{WL:null,GAR:null,GB:null}};
@@ -842,7 +846,7 @@ function confirm(S){
   if(S.isP)A.miss();
  }
  {const a=S.inp,w=tg;for(let i=0;i<Math.min(a.length,w.length);i++)S.cc[a[i]===w[i]?0:1]++;S.cc[2]+=Math.max(0,a.length-w.length);S.cc[3]+=Math.max(0,w.length-a.length);S.cc[0]++} // 文字数の内訳：正しい・間違い・余分・抜け（確定のスペースは正しいに数える）
- S.done.push(ko(S)?{w:KO_MAP[it.w]||it.w,g:it.g,ok,typed:koSeg(S.inp,S.bd),k:it.w,ko:1}:{w:ok?(sj(S,it.w)?S.inp:it.w):tg,g:it.g,ok,typed:S.inp,k:it.w});S.kb=''; // 日本語は、打った打ち方（間違いは合う打ち方）で残す
+ S.done.push(ko(S)?{w:KO_MAP[it.w]||it.w,g:it.g,ok,typed:koSeg(S.inp,S.bd),k:it.w,ko:1,inp:S.inp,bd:(S.bd||[]).slice(),dl:ok?(KO_MAP[it.w]||it.w).length:koRender(it.w,S.inp,S.bd).full}:{w:ok?(sj(S,it.w)?S.inp:it.w):tg,g:it.g,ok,typed:S.inp,k:it.w});S.kb=''; // 日本語は、打った打ち方（間違いは合う打ち方）で残す
  S.q.shift();S.inp='';S.bd=[];S.kc=false;refill(S);S.dirty=true;
 }
 function fire(S){
@@ -1001,7 +1005,7 @@ function frame(ts){
 // かな：最後の1文字が濁点などを付ける前の字なら、打ち途中として正しい色に
 function kletters(w,inp){let h='';for(let j=0;j<Math.max(w.length,inp.length);j++){const t=inp[j];h+=j>=w.length?`<span class="x">${esc(t)}</span>`:t==null?w[j]:(t===w[j]||(j===inp.length-1&&kanaOk(w,inp)))?`<span class="o">${esc(t===w[j]?w[j]:t)}</span>`:`<span class="b">${w[j]}</span>`}return h}
 function letters(w,inp){let h='';for(let j=0;j<Math.max(w.length,inp.length);j++){const t=inp[j];h+=j>=w.length?`<span class="x">${esc(t)}</span>`:t==null?w[j]:t===w[j]?`<span class="o">${w[j]}</span>`:`<span class="b">${w[j]}</span>`}return h}
-const dlen=d=>d.ko?d.w.length:Math.max(d.w.length,d.typed.length); /* d.w は画面に出した打ち方。韓国語は打った字を出さずお題の字だけ出すので、その長さ */
+const dlen=d=>d.ko?(d.dl||d.w.length):Math.max(d.w.length,d.typed.length); /* d.w は画面に出した打ち方。韓国語は打った字を出さずお題の字だけ出すので、その長さ */
 const QM=new WeakMap();
 function drawQueue(S){
  const row=S.isP?$('#qrP'):$('#qrC');if(!row)return;const sz=S.isP?14:9,gap=S.isP?4:3,pos=i=>`calc(50% + ${i*(sz+gap)-sz/2}px)`;
@@ -1025,7 +1029,7 @@ function drawRow(S){
  const nb=Math.max(0,S.done.length-8);
  let shift=0;for(let i=S.base;i<nb;i++)shift+=dlen(S.done[i])+1;
  const parts=[];let start=0;
- for(let i=nb;i<S.done.length;i++){const d=S.done[i];parts.push(`<span class="wd dn${d.g?' g':''}${d.ok?'':' er'}">${kj(S,d.k)}${d.ko?(d.ok?esc(d.w):`<span class="b">${esc(d.w)}</span>`):d.ok?d.w:letters(d.w,d.typed)}</span>`);start+=dlen(d)+1}
+ for(let i=nb;i<S.done.length;i++){const d=S.done[i];parts.push(`<span class="wd dn${d.g?' g':''}${d.ok?'':' er'}">${kj(S,d.k)}${d.ko?(d.ok?esc(d.w):koRender(d.k,d.inp||'',d.bd).h):d.ok?d.w:letters(d.w,d.typed)}</span>`);start+=dlen(d)+1}
  const it=S.q[0],KR=ko(S)?koRender(it.w,S.inp,S.bd):null,cl=KR?KR.len:S.inp.length; // 韓国語は組み立てた字の数でカーソルを置く
  parts.push(`<span class="wd cur${it.g?' g':''}">${kj(S,it.w)}${KR?KR.h:km(S)?kletters(kanaOf(it.w),S.inp):letters(tgtOf(S,it.w,S.inp),S.inp)}<i class="caret${S.inp?'':' idle'}" style="--c:${cl}"></i></span>`);
  for(let i=1;i<=PREV&&i<S.q.length;i++)parts.push(`<span class="wd${S.q[i].g?' g':''}">${kj(S,S.q[i].w)}${km(S)?kanaOf(S.q[i].w):ko(S)?esc(KO_MAP[S.q[i].w]||S.q[i].w):S.q[i].w}</span>`);
