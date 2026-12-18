@@ -33,7 +33,9 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 .box h1{display:flex;align-items:center;gap:.26em}
 .box h1 .mk{width:.86em;height:.86em}
 .lg b{color:inherit;font-weight:inherit}
-.tb nav{display:flex;gap:8px;flex-wrap:wrap}
+.tb nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
+/* 拡大して幅が狭くなったら、設定ボタンはロゴの下の行へ（ロゴに重ならないように） */
+.tb{flex-wrap:wrap}.tb .lg{flex:none}
 .tg{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--p1);font-size:14px;color:var(--sub)}
 .tg[aria-pressed=true]{color:var(--ink);border-color:var(--sub)}
 .wrap{max-width:1180px;margin:0 auto;padding:0 max(3vw,16px) 28px}
@@ -47,13 +49,12 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 .top .hot{color:var(--caret);font-weight:600}
 .top .pc{font:400 13px "Lexend Deca",sans-serif;color:var(--sub);padding:1px 8px;border-radius:6px}
 .top .pc b{color:var(--caret);font-weight:500}
-.top .pc.up{animation:pcup 1.2s ease-out}
-@keyframes pcup{0%,40%{background:rgba(255,210,63,.18);box-shadow:0 0 14px rgba(255,210,63,.35)}}
-@keyframes pcupb{0%,40%{color:#15171c}}
-@keyframes pcup{0%,40%{background:var(--caret);color:#15171c;box-shadow:0 0 18px rgba(255,210,63,.6)}0%,40%{}}
+/* 攻撃倍率（PACE で上がる、撃つときにかかる。自分と相手に同じ倍率）：pace の隣。上がる瞬間に一度光る */
+.top .pc .atk{margin-left:14px}
+.top .pc #atN{display:inline-block;min-width:2.7em;text-align:left;transform-origin:0 60%}
 .x15.pu{font-size:34px;color:#fff3c2;text-shadow:0 0 16px rgba(255,210,63,.8),0 3px 0 #0b0c10}
 </style>
-<header class="tb"><div class="lg"><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="none" stroke="#ffd23f" stroke-width="2.2"/><path d="M12 6.5C10.3 9 8.4 11 8.4 13.4a3.6 3.6 0 0 0 7.2 0C15.6 11 13.7 9 12 6.5z" fill="#ffd23f"/></svg><span>rain<b>type</b></span></div><nav><button class="tg" id="tMot" aria-pressed="true">motion: smooth</button><button class="tg" id="tSfx" aria-pressed="true">sound</button><button class="tg" id="tClick" aria-pressed="false">key clicks</button></nav></header>
+<header class="tb"><div class="lg"><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="none" stroke="#ffd23f" stroke-width="2.2"/><path d="M12 6.5C10.3 9 8.4 11 8.4 13.4a3.6 3.6 0 0 0 7.2 0C15.6 11 13.7 9 12 6.5z" fill="#ffd23f"/></svg><span>rain<b>type</b></span></div><nav><button class="tg" id="tMot" aria-pressed="true">motion: smooth</button><button class="tg" id="tSfx" aria-pressed="true">sound</button><button class="tg" id="tClick" aria-pressed="false">key clicks</button><button class="tg" id="tUnit" aria-pressed="false">speed: kpm</button><button class="tg" id="tLang" aria-pressed="false">words: english</button><button class="tg" id="tInput" aria-pressed="false">input: romaji</button><button class="tg" id="tOpp" aria-pressed="false">opponent: english</button></nav></header>
 
 <style>
 .stage{max-width:900px;margin:0 auto;display:grid;gap:10px}
@@ -63,6 +64,22 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 .tape.you{font-size:clamp(30px,4.4vw,52px);height:1.5em}
 .tape.cpu{font-size:clamp(17px,2vw,24px);height:1.5em;opacity:.8}
 .tape .st>span{display:inline}
+/* かな入力：全角の文字（1文字＝1em）で並べる */
+.tape.kana{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.tape.you.kana{font-size:clamp(26px,3.6vw,44px)}
+.tape.kana .st{transform:translateX(calc(var(--o,0)*-1em))}
+.tape.kana .caret{transform:translateX(calc(var(--c,0)*1em));margin-left:-.03em}
+/* 見えない入力欄は画面の左上の隅に置く：日本語入力の変換・予測の窓はここに出るので、単語の帯に重ならない（2026-12-18） */
+#ime{position:fixed;left:2px;top:2px;width:2px;height:2px;opacity:0;border:0;padding:0;margin:0;resize:none;pointer-events:none;z-index:-1}
+/* 日本語：単語の上に漢字（かな）を小さく。幅に影響しないよう絶対配置 */
+/* 読みは自分の帯だけ。相手の帯は英語と同じ高さ・見た目（綱引きバーより上のレイアウトを英語と共通に） */
+body.ja .tape.you .wd{position:relative}
+body.ja .tape.you{height:2.1em}
+body.ja .tape.you .st{top:.6em}
+.tape.cpu .kj{display:none}
+.tape .kj{position:absolute;left:0;bottom:100%;margin-bottom:-.05em;font:400 .42em/1 "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;letter-spacing:.02em;color:var(--sub);white-space:nowrap;pointer-events:none}
+.tape .wd.dn .kj{color:var(--dim)}
+.tape .wd.cur .kj{color:var(--ink)}
 /* おじゃま単語：送り込んだ相手の色の下線（自分の帯は淡い赤、相手の帯は淡い青） */
 .wd.g{text-decoration:underline 3px #ffc0d3;text-underline-offset:.24em}
 .tape.cpu .wd.g{text-decoration-color:#a9e6f8}
@@ -325,14 +342,15 @@ body:has(#menu.on) .tape .caret{visibility:hidden;animation:none}
 @media(max-width:700px){.tug{grid-template-columns:70px minmax(0,1fr) 70px;gap:6px}.te b{font-size:16px}.row1 .ch,.row1 .ch.me{grid-template-columns:96px 64px 90px!important}.row1 .ch .cb{width:90px!important}.row1 .inc,.row1 .incsp{width:60px}.ch.me{width:auto}.ch.me .v{font-size:30px}.ch.op .v{font-size:22px}.inc b{font-size:20px}.gs{grid-template-columns:auto minmax(0,1fr) 44px}.q{gap:2px}}
 </style>
 <main class="wrap" id="game">
- <div class="top"><b id="tm">0:00</b><span class="pc">pace <b class="num" id="pcN">1</b></span></div>
+ <div class="top"><b id="tm">0:00</b><span class="pc">pace <b class="num" id="pcN">×1</b><span class="atk">shot <b class="num" id="atN">×1.0</b></span></span></div>
  <div class="stage">
   <div class="stat cpu"><span class="who"></span><span class="spd" id="wpmC">0</span><span class="acc" id="accC"></span></div>
   <div class="tape cpu" id="tapeC"><div class="st"></div></div>
   <div class="cl cpu" id="clC"><i></i><b></b><em></em><div class="inc" id="incC"></div></div>
   <div class="tug" id="tug"><span class="te you" id="tlP"></span><div class="tw" id="tw"><i class="bl"></i><i class="rd"></i><i class="pile in"></i><i class="pile out"></i><i class="hzs in"></i><i class="cn"></i><i class="hzs out"></i><i class="tkp in"></i><i class="tkp out"></i><i class="pj"></i><i class="pjp"></i><em class="md"></em></div><span class="te cpu" id="tlC"></span></div>
-  <div class="cl you" id="clP"><i></i><b></b><em></em><span class="cap"></span><div class="inc" id="incP"></div><span class="mx" id="mxP">×1.0 · 0 words</span></div>
+  <div class="cl you" id="clP"><i></i><b></b><em></em><span class="cap"></span><div class="inc" id="incP"></div><span class="mx" id="mxP">×1.0 · 0 keys</span></div>
   <div class="tape you" id="tapeP"><div class="st"></div></div>
+  <textarea id="ime" aria-label="kana input" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
   <div class="stat you"><span class="who"></span><span class="spd" id="wpmP">0</span><span class="acc" id="accP"></span></div>
  </div>
  <div class="cd" id="cd"></div>
@@ -341,7 +359,7 @@ body:has(#menu.on) .tape .caret{visibility:hidden;animation:none}
 </main>
 
 <style>
-.ov{position:fixed;inset:0;z-index:30;background:rgba(21,23,28,.78);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);display:none;overflow:auto;padding:76px max(3vw,16px) 24px}
+.ov{position:fixed;inset:0;z-index:30;background:rgba(21,23,28,.78);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);display:none;overflow:auto;padding:calc(var(--hdr,64px) + 12px) max(3vw,16px) 24px} /* 上は見出しの実際の高さぶん空ける（拡大で見出しが2行になっても隠れないように） */
 .ov.on{display:flex;flex-direction:column}
 .box{max-width:1000px;width:100%;box-sizing:border-box;margin:auto;background:var(--p1);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,32px)}
 .box h1{margin:0;font-family:"Lexend Deca",sans-serif;font-weight:500;font-size:clamp(40px,7vw,72px);line-height:1;letter-spacing:-.02em}
@@ -351,7 +369,7 @@ body:has(#menu.on) .tape .caret{visibility:hidden;animation:none}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:26px}
 .lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 /* タイトル画面 T3（2026-12-16）：左にロゴと Start、右に12段階の相手を「はしご」で。カードの枠はなく、内容の後ろだけを暗くする */
-#menu{background:linear-gradient(90deg,rgba(21,23,28,.95) 0,rgba(21,23,28,.9) 55%,rgba(21,23,28,.95) 100%),rgba(21,23,28,.78);padding:64px 0 0}
+#menu{background:linear-gradient(90deg,rgba(21,23,28,.95) 0,rgba(21,23,28,.9) 55%,rgba(21,23,28,.95) 100%),rgba(21,23,28,.78);padding:var(--hdr,64px) 0 0}
 .t3{display:flex;flex-wrap:wrap;gap:clamp(28px,8vw,130px);align-items:center;justify-content:center;width:100%;max-width:1120px;margin:auto;padding:20px clamp(16px,5vw,60px) 28px;box-sizing:border-box}
 .t3l{flex:1 1 360px;max-width:520px}
 .t3 h1{display:flex;align-items:center;gap:.26em;margin:0;font-family:"Lexend Deca",sans-serif;font-weight:500;font-size:clamp(44px,6vw,72px);line-height:1;letter-spacing:-.02em}
@@ -412,12 +430,13 @@ body:has(#menu.on) .tape .caret{visibility:hidden;animation:none}
 /* ===== リザルト（R9：monkeytype の要素＋対戦の流れ） ===== */
 #result{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 .rbox{width:100%;max-width:1180px;margin:auto;box-sizing:border-box;padding:10px 0 20px}
-.rgrid{display:grid;grid-template-columns:180px minmax(0,1fr);align-items:start}
+.rgrid{display:grid;grid-template-columns:minmax(180px,max-content) minmax(0,1fr);column-gap:20px;align-items:start} /* 左の列は数字の幅に合わせて広がる（100% 同士や 4 桁の kpm でも重ならないように） */
 .rbadge{display:inline-flex;align-items:center;font:500 15px "Lexend Deca",sans-serif;padding:4px 12px;border-radius:8px}
 .rlbl{font-size:15px;color:var(--dim);line-height:1}
 .rpair{display:flex;align-items:baseline;gap:10px;margin:6px 0 18px}
 .rpair b{font:500 60px/1 "Roboto Mono",monospace;color:var(--you);letter-spacing:-.02em}
 .rpair span{font:500 22px/1 "Roboto Mono",monospace;color:var(--cpu)}
+.rpair b,.rpair span{flex:none;white-space:nowrap} /* 縮んで重ならないように */
 .rlg{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13px;color:var(--dim);margin-top:8px}
 .rlg svg{vertical-align:-3px}
 .rst{display:flex;flex-wrap:wrap;gap:14px 30px;justify-content:center;margin-top:26px}
@@ -429,7 +448,9 @@ body:has(#menu.on) .tape .caret{visibility:hidden;animation:none}
 .rkeys button:hover{color:var(--sub)}
 .rkeys button:focus-visible{outline:2px solid var(--caret);outline-offset:3px;border-radius:4px}
 .rkeys kbd{font:500 12px "Roboto Mono",monospace;background:var(--p2);border-radius:5px;padding:2px 7px;color:var(--sub)}
-@media (max-width:820px){.rgrid{grid-template-columns:1fr}.rpair b{font-size:44px}}
+/* kpm・acc はグラフの左のまま。とても狭いときだけ上下に並べる。数字は幅に合わせて小さく */
+@media (max-width:820px){.rpair b{font-size:clamp(34px,6.4vw,60px)}.rpair span{font-size:clamp(16px,2.6vw,22px)}}
+@media (max-width:520px){.rgrid{grid-template-columns:1fr}}
 .kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
 .kv div{background:var(--p2);border-radius:12px;padding:12px}
 .kv b{display:block;font-family:"Roboto Mono";font-weight:500;font-size:30px;line-height:1.1}
@@ -474,11 +495,48 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 /* ===== words ===== */
 const COMMON='the be of and a to in he have it that for they with as not on she at by this we you do but from or which one would all will there say who make when can more if no man out other so what time up go about than into could state only new year some take come these know see use get like then first any work now may such give over think most even find day also after way many must look before great back through long where much should well people down own just because good each those feel seem how high too place little world very still nation hand old life tell write become here show house both between need mean call develop under last right move thing general school never same another begin while number part turn real leave might want point form off child few small since against ask late home interest large person end open public follow during present without again hold govern around possible head consider word program problem however lead system set order eye plan run keep face fact group play stand increase early course change help line'.split(' ');
-const GAR=COMMON.filter(w=>w.length>=5&&w.length<=8);
+const MISS_STEP=5; // ミスで下がる連続数（倍率×0.5ぶん）
+// おじゃま単語は6文字の単語だけ。2人とも同じ順に出す（k番目のおじゃま単語は2人とも同じ）
+const GAR=[...new Set(COMMON.filter(w=>w.length===6).concat('action answer better bridge camera center circle corner couple design detail dinner energy engine family father figure finger flower forest friend future garden ground health island leader letter listen market matter member memory method middle minute mother motion nature normal object office orange parent period player pretty record region result return safety second silver simple single sister spring square street strong summer supply tennis theory thirty ticket travel valley wonder window winter writer yellow'.split(' ')))];
+
+/* ===== 日本語（2026-12-18）：単語は英語と同じ199語・おじゃまは同じ91語。keys は「いちばん短いローマ字の打鍵数＋スペース」で、どの打ち方をしても同じ。
+   ローマ字の候補の表は FoxTyping（WhiteFox-Lugh、作者の了承あり）の表。単語の最後の ん は n 1つでよい（スペースで確定できるため） ===== */
+const JA_ROMA={"あ":["a"],"い":["i","yi"],"う":["u","wu","whu"],"え":["e"],"お":["o"],"か":["ka","ca"],"き":["ki"],"く":["ku","cu","qu"],"け":["ke"],"こ":["ko","co"],"さ":["sa"],"し":["si","shi","ci"],"す":["su"],"せ":["se","ce"],"そ":["so"],"た":["ta"],"ち":["ti","chi"],"つ":["tu","tsu"],"て":["te"],"と":["to"],"な":["na"],"に":["ni"],"ぬ":["nu"],"ね":["ne"],"の":["no"],"は":["ha"],"ひ":["hi"],"ふ":["fu","hu"],"へ":["he"],"ほ":["ho"],"ま":["ma"],"み":["mi"],"む":["mu"],"め":["me"],"も":["mo"],"や":["ya"],"ゆ":["yu"],"よ":["yo"],"ら":["ra"],"り":["ri"],"る":["ru"],"れ":["re"],"ろ":["ro"],"わ":["wa"],"を":["wo"],"ん":["n","nn","xn"],"が":["ga"],"ぎ":["gi"],"ぐ":["gu"],"げ":["ge"],"ご":["go"],"ざ":["za"],"じ":["ji","zi"],"ず":["zu"],"ぜ":["ze"],"ぞ":["zo"],"だ":["da"],"ぢ":["di"],"づ":["du"],"で":["de"],"ど":["do"],"ば":["ba"],"び":["bi"],"ぶ":["bu"],"べ":["be"],"ぼ":["bo"],"ぱ":["pa"],"ぴ":["pi"],"ぷ":["pu"],"ぺ":["pe"],"ぽ":["po"],"ぁ":["la","xa"],"ぃ":["li","xi","lyi","xyi"],"ぅ":["lu","xu"],"ぇ":["le","xe","lye","xye"],"ぉ":["lo","xo"],"ゃ":["lya","xya"],"ゅ":["lyu","xyu"],"ょ":["lyo","xyo"],"っ":["ltu","ltsu","xtu","xtsu"],"きゃ":["kya","kilya","kixya"],"きぃ":["kyi","kili","kilyi","kixi","kixyi"],"きゅ":["kyu","kilyu","kixyu"],"きぇ":["kye","kile","kilye","kixe","kixye"],"きょ":["kyo","kilyo","kixyo"],"ぎゃ":["gya","gilya","gixya"],"ぎぃ":["gyi","gili","gilyi","gixi","gixyi"],"ぎゅ":["gyu","gilyu","gixyu"],"ぎぇ":["gye","gile","gilye","gixe","gixye"],"ぎょ":["gyo","gilyo","gixyo"],"くぁ":["qa","kwa","kula","kuxa","cula","cuxa","qula","quxa"],"くぃ":["qi","qyi","kuli","kuxi","kulyi","kuxyi","culi","culyi","cuxi","cuxyi","quli","quxi","qulyi","quxyi"],"くぅ":["qwu","kulu","kuxu","culu","cuxu","qulu","quxu"],"くぇ":["qe","qwe","kule","kuxe","kulye","kuxye","cule","cuxe","culye","cuxye","qule","quxe","qulye","quxye"],"くぉ":["qo","qwo","kulo","kuxo","culo","cuxo","qulo","quxo"],"ぐぁ":["gwa","gula","guxa"],"ぐぃ":["gwi","guli","gulyi","guxi","guxyi"],"ぐぅ":["gwu","gulu","guxu"],"ぐぇ":["gwe","gule","guxe","gulye","guxye"],"ぐぉ":["gwo","gulo","guxo"],"しゃ":["sya","sha","silya","sixya","shilya","shixya","cilya","cixya"],"しぃ":["syi","sili","sixi","silyi","sixyi","shili","shixi","shilyi","shixyi","cili","cixi","cilyi","cixyi"],"しゅ":["syu","shu","silyu","sixyu","shilyu","shixyu","cilyu","cixyu"],"しぇ":["sye","she","sile","silye","sixe","sixye","shile","shilye","shixe","shixye","cile","cilye","cixe","cixye"],"しょ":["syo","sho","silyo","sixyo","shilyo","shixyo","cilyo","cixyo"],"じゃ":["ja","jya","zya","jilya","jixya","zilya","zixya"],"じぃ":["jyi","zyi","jili","jixi","jilyi","jixyi","zili","zixi","zilyi","zixyi"],"じゅ":["ju","jyu","zyu","jilyu","jixyu","zilyu","zixyu"],"じぇ":["je","jye","zye","jile","jixe","jilye","jixye","zile","zixe","zilye","zixye"],"じょ":["jo","jyo","zyo","jilyo","jixyo","zilyo","zixyo"],"すぁ":["swa","sula","suxa"],"すぃ":["swi","suli","sulyi","suxi","suxyi"],"すぅ":["swu","sulu","suxu"],"すぇ":["swe","sule","suxe","sulye","suxye"],"すぉ":["swo","sulo","suxo"],"ちゃ":["tya","cha","cya","tilya","tixya","chilya","chixya"],"ちぃ":["tyi","cyi","tili","tixi","tilyi","tixyi","chili","chixi","chilyi","chixyi"],"ちゅ":["tyu","chu","cyu","tilyu","tixyu","chilyu","chixyu"],"ちぇ":["tye","che","cye","tile","tixe","tilye","tixye","chile","chixe","chilye","chixye"],"ちょ":["tyo","cho","cyo","tilyo","tixyo","chilyo","chixyo"],"ぢゃ":["dya","dilya","dixya"],"ぢぃ":["dyi","dilyi","dixyi"],"ぢゅ":["dyu","dilyu","dixyu"],"ぢぇ":["dye","dile","dixe","dilye","dixye"],"ぢょ":["dyo","dilyo","dixyo"],"つぁ":["tsa","tula","tuxa","tsula","tsuxa"],"つぃ":["tsi","tuli","tuxi","tulyi","tuxyi","tsuli","tsuxi","tsulyi","tsuxyi"],"つぇ":["tse","tule","tuxe","tulye","tuxye","tsule","tsuxe","tsulye","tsuxye"],"つぉ":["tso","tulo","tuxo","tsulo","tsuxo"],"てゃ":["tha","telya","texya"],"てぃ":["thi","teli","texi","telyi","texyi"],"てゅ":["thu","telyu","texyu"],"てぇ":["the","tele","texe","telye","texye"],"てょ":["tho","telyo","texyo"],"でゃ":["dha","delya","dexya"],"でぃ":["dhi","deli","dexi","delyi","dexyi"],"でゅ":["dhu","delyu","dexyu"],"でぇ":["dhe","dele","dexe","delye","dexye"],"でょ":["dho","delyo","dexyo"],"とぁ":["twa","tola","toxa"],"とぃ":["twi","toli","toxi","tolyi","toxyi"],"とぅ":["twu","tolu","toxu"],"とぇ":["twe","tole","toxe","tolye","toxye"],"とぉ":["two","tolo","toxo"],"どぁ":["dwa","dola","doxa"],"どぃ":["dwi","doli","doxi","dolyi","doxyi"],"どぅ":["dwu","dolu","doxu"],"どぇ":["dwe","dole","doxe","dolye","doxye"],"どぉ":["dwo","dolo","doxo"],"にゃ":["nya","nilya","nixya"],"にぃ":["nyi","nili","nixi","nilyi","nixyi"],"にゅ":["nyu","nilyu","nixyu"],"にぇ":["nye","nile","nixe","nilye","nixye"],"にょ":["nyo","nilyo","nixyo"],"ぴゃ":["pya","pilya","pixya"],"ぴぃ":["pyi","pili","pixi","pilyi","pixyi"],"ぴゅ":["pyu","pilyu","pixyu"],"ぴぇ":["pye","pile","pixe","pilye","pixye"],"ぴょ":["pyo","pilyo","pixyo"],"ひゃ":["hya","hilya","hixya"],"ひぃ":["hyi","hili","hixi","hilyi","hixyi"],"ひゅ":["hyu","hilyu","hixyu"],"ひぇ":["hye","hile","hixe","hilye","hixye"],"ひょ":["hyo","hilyo","hixyo"],"びゃ":["bya","bilya","bixya"],"びぃ":["byi","bili","bixi","bilyi","bixyi"],"びゅ":["byu","bilyu","bixyu"],"びぇ":["bye","bile","bixe","bilye","bixye"],"びょ":["byo","bilyo","bixyo"],"ふゃ":["fya","fulya","fuxya","hulya","huxya"],"ふぃ":["fi","fyi","fuli","fuxi","fulyi","fuxyi","huli","huxi","hulyi","huxyi"],"ふゅ":["fyu","fulyu","fuxyu","hulyu","huxyu"],"ふぇ":["fe","fye","fule","fuxe","fulye","fuxye","hule","huxe","hulye","huxye"],"ふょ":["fyo","fulyo","fuxyo","hulyo","huxyo"],"ふぁ":["fa","fula","fuxa","hula","huxa"],"ふぉ":["fo","fulo","fuxo","hulo","huxo"],"みゃ":["mya","milya","mixya"],"みぃ":["myi","mili","mixi","milyi","mixyi"],"みゅ":["myu","milyu","mixyu"],"みぇ":["mye","mile","mixe","milye","mixye"],"みょ":["myo","milyo","mixyo"],"りゃ":["rya","rilya","rixya"],"りぃ":["ryi","rili","rixi","rilyi","rixyi"],"りゅ":["ryu","rilyu","rixyu"],"りぇ":["rye","rile","rixe","rilye","rixye"],"りょ":["ryo","rilyo","rixyo"],"うぁ":["wha","ula","uxa","wula","wuxa","whula","whuxa"],"うぃ":["wi","whi","uli","uxi","ulyi","uxyi","wuli","wuxi","wulyi","wuxyi","whuli"],"うぇ":["we","whe","ule","uxe","ulye","uxye","wule","wuxe","wulye","wuxye","whule","whuxe","whulye","whuxye"],"うぉ":["who","ulo","uxo","wulo","wuxo","whulo","whuxo"],"ゔぁ":["va","vula","vuxa"],"ゔぃ":["vi","vyi","vuli","vuxi","vulyi","vuxyi"],"ゔ":["vu"],"ゔぇ":["ve","vye","vule","vuxe","vulye","vuxye"],"ゔぉ":["vo","vulo","vuxo"],"ゔゃ":["vya","vulya","vuxya"],"ゔゅ":["vyu","vulyu","vuxyu"],"ゔょ":["vyo","vulyo","vuxyo"],"ゐ":["wyi"],"ゑ":["wye"],"んあ":["nna","xna"],"んい":["nni","xni","nnyi","xnyi"],"んう":["nnu","xnu","nnwu","xnwu","nnwhu","xnwhu"],"んえ":["nne","xne"],"んお":["nno","xno"],"んか":["nka","nca","nnka","nnca","xnka","xnca"],"んき":["nki","nnki","xnki"],"んく":["nku","ncu","nqu","nnku","nncu","nnqu","xnku","xncu","xnqu"],"んけ":["nke","nnke","xnke"],"んこ":["nko","nco","nnko","nnco","xnko","xnco"],"んさ":["nsa","nnsa","xnsa"],"んし":["nsi","nshi","nci","nnsi","nnshi","nnci","xnsi","xnshi","xnci"],"んす":["nsu","nnsu","xnsu"],"んせ":["nse","nce","nnse","nnce","xnse","xnce"],"んそ":["nso","nnso","xnso"],"んた":["nta","nnta","xnta"],"んち":["nti","nchi","nnti","nnchi","xnti","xnchi"],"んつ":["ntu","ntsu","nntu","nntsu","xntu","xntsu"],"んて":["nte","nnte","xnte"],"んと":["nto","nnto","xnto"],"んな":["nnna","xnna"],"んに":["nnni","xnni"],"んぬ":["nnnu","xnnu"],"んね":["nnne","xnne"],"んの":["nnno","xnno"],"んは":["nha","nnha","xnha"],"んひ":["nhi","nnhi","xnhi"],"んふ":["nfu","nhu","nnfu","nnhu","xnfu","xnhu"],"んへ":["nhe","nnhe","xnhe"],"んほ":["nho","nnho","xnho"],"んま":["nma","nnma","xnma"],"んみ":["nmi","nnmi","xnmi"],"んむ":["nmu","nnmu","xnmu"],"んめ":["nme","nnme","xnme"],"んも":["nmo","nnmo","xnmo"],"んや":["nnya","xnya"],"んゆ":["nnyu","xnyu"],"んよ":["nnyo","xnyo"],"んら":["nra","nnra","xnra"],"んり":["nri","nnri","xnri"],"んる":["nru","nnru","xnru"],"んれ":["nre","nnre","xnre"],"んろ":["nro","nnro","xnro"],"んわ":["nwa","nnwa","xnwa"],"んを":["nwo","nnwo","xnwo"],"んが":["nga","nnga","xnga"],"んぎ":["ngi","nngi","xngi"],"んぐ":["ngu","nngu","xngu"],"んげ":["nge","nnge","xnge"],"んご":["ngo","nngo","xngo"],"んざ":["nza","nnza","xnza"],"んじ":["nji","nzi","nnji","nnzi","xnji","xnzi"],"んず":["nzu","nnzu","xnzu"],"んぜ":["nze","nnze","xnze"],"んぞ":["nzo","nnzo","xnze"],"んだ":["nda","nnda","xnda"],"んぢ":["ndi","nndi","xndi"],"んづ":["ndu","nndu","xndu"],"んで":["nde","nnde","xnde"],"んど":["ndo","nndo","xndo"],"んば":["nba","nnba","xnba"],"んび":["nbi","nnbi","xnbi"],"んぶ":["nbu","nnbu","xnbu"],"んべ":["nbe","nnbe","xnbe"],"んぼ":["nbo","nnbo","xnbo"],"んぱ":["npa","nnpa","xnpa"],"んぴ":["npi","nnpi","xnpi"],"んぷ":["npu","nnpu","xnpu"],"んぺ":["npe","nnpe","xnpe"],"んぽ":["npo","nnpo","xnpo"],"んきゃ":["nkya","nkilya","nkixya","nnkya","nnkilya","nnkixya","xnkya","xnkilya","xnkixya"],"んきぃ":["nkyi","nkili","nkilyi","nkixi","nkixyi","nnkyi","nnkili","nnkilyi","nnkixi","nnkixyi","xnkyi","xnkili","xnkilyi","xnkixi","xnkixyi"],"んきゅ":["nkyu","nkilyu","nkixyu","nnkyu","nnkilyu","nnkixyu","xnkyu","xnkilyu","xnkixyu"],"んきぇ":["nkye","nkile","nkilye","nkixe","nkixye","nnkye","nnkile","nnkilye","nnkixe","nnkixye","xnkye","xnkile","xnkilye","xnkixe","xnkixye"],"んきょ":["nkyo","nkilyo","nkixyo","nnkyo","nnkilyo","nnkixyo","xnkyo","xnkilyo","xnkixyo"],"んぎゃ":["ngya","ngilya","ngixya","nngya","nngilya","nngixya","xngya","xngilya","xngixya"],"んぎぃ":["ngyi","ngili","ngilyi","ngixi","ngixyi","nngyi","nngili","nngilyi","nngixi","nngixyi","xngyi","xngili","xngilyi","xngixi","xngixyi"],"んぎゅ":["ngyu","ngilyu","ngixyu","nngyu","nngilyu","nngixyu","xngyu","xngilyu","xngixyu"],"んぎぇ":["ngye","ngile","ngilye","ngixe","ngixye","nngye","nngile","nngilye","nngixe","nngixye","xngye","xngile","xngilye","xngixe","xngixye"],"んぎょ":["ngyo","ngilyo","ngixyo","nngyo","nngilyo","nngixyo","xngyo","xngilyo","xngixyo"],"んしゃ":["nsya","nsha","nsilya","nsixya","nshilya","nshixya","ncilya","ncixya","nnsya","nnsha","nnsilya","nnsixya","nnshilya","nnshixya","nncilya","nncixya","xnsya","xnsha","xnsilya","xnsixya","xnshilya","xnshixya","xncilya","xncixya"],"んしぃ":["nsyi","nsili","nsixi","nsilyi","nsixyi","nshili","nshixi","nshilyi","nshixyi","ncili","ncixi","ncilyi","ncixyi","nnsyi","nnsili","nnsixi","nnsilyi","nnsixyi","nnshili","nnshixi","nnshilyi","nnshixyi","nncili","nncixi","nncilyi","nncixyi","xnsyi","xnsili","xnsixi","xnsilyi","xnsixyi","xnshili","xnshixi","xnshilyi","xnshixyi","xncili","xncixi","xncilyi","xncixyi"],"んしゅ":["nsyu","nshu","nsilyu","nsixyu","nshilyu","nshixyu","ncilyu","ncixyu","nnsyu","nnshu","nnsilyu","nnsixyu","nnshilyu","nnshixyu","nncilyu","nncixyu","xnsyu","xnshu","xnsilyu","xnsixyu","xnshilyu","xnshixyu","xncilyu","xncixyu"],"んしぇ":["nsye","nshe","nsile","nsilye","nsixe","nsixye","nshile","nshilye","nshixe","nshixye","ncile","ncilye","ncixe","ncixye","nnsye","nnshe","nnsile","nnsilye","nnsixe","nnsixye","nnshile","nnshilye","nnshixe","nnshixye","nncile","nncilye","nncixe","nncixye","xnsye","xnshe","xnsile","xnsilye","xnsixe","xnsixye","xnshile","xnshilye","xnshixe","xnshixye","xncile","xncilye","xncixe","xncixye"],"んしょ":["nsyo","nsho","nsilyo","nsixyo","nshilyo","nshixyo","ncilyo","ncixyo","nnsyo","nnsho","nnsilyo","nnsixyo","nnshilyo","nnshixyo","nncilyo","nncixyo","xnsyo","xnsho","xnsilyo","xnsixyo","xnshilyo","xnshixyo","xncilyo","xncixyo"],"んじゃ":["nja","njya","nzya","njilya","njixya","nzilya","nzixya","nnja","nnjya","nnzya","nnjilya","nnjixya","nnzilya","nnzixya","xnja","xnjya","xnzya","xnjilya","xnjixya","xnzilya","xnzixya"],"んじぃ":["njyi","nzyi","njili","njixi","njilyi","njixyi","nzili","nzixi","nzilyi","nzixyi","nnjyi","nnzyi","nnjili","nnjixi","nnjilyi","nnjixyi","nnzili","nnzixi","nnzilyi","nnzixyi","xnjyi","xnzyi","xnjili","xnjixi","xnjilyi","xnjixyi","xnzili","xnzixi","xnzilyi","xnzixyi"],"んじゅ":["nju","njyu","nzyu","njilyu","njixyu","nzilyu","nzixyu","nnju","nnjyu","nnzyu","nnjilyu","nnjixyu","nnzilyu","nnzixyu","xnju","xnjyu","xnzyu","xnjilyu","xnjixyu","xnzilyu","xnzixyu"],"んじぇ":["nje","njye","nzye","njile","njixe","njilye","njixye","nzile","nzixe","nzilye","nzixye","nnje","nnjye","nnzye","nnjile","nnjixe","nnjilye","nnjixye","nnzile","nnzixe","nnzilye","nnzixye","xnje","xnjye","xnzye","xnjile","xnjixe","xnjilye","xnjixye","xnzile","xnzixe","xnzilye","xnzixye"],"んじょ":["njo","njyo","nzyo","njilyo","njixyo","nzilyo","nzixyo","nnjo","nnjyo","nnzyo","nnjilyo","nnjixyo","nnzilyo","nnzixyo","xnjo","xnjyo","xnzyo","xnjilyo","xnjixyo","xnzilyo","xnzixyo"],"んちゃ":["ntya","ncha","ncya","ntilya","ntixya","nchilya","nchixya","nntya","nncha","nncya","nntilya","nntixya","nnchilya","nnchixya","xntya","xncha","xncya","xntilya","xntixya","xnchilya","xnchixya"],"んちぃ":["ntyi","ncyi","ntili","ntixi","ntilyi","ntixyi","nchili","nchixi","nchilyi","nchixyi","nntyi","nncyi","nntili","nntixi","nntilyi","nntixyi","nnchili","nnchixi","nnchilyi","nnchixyi","xntyi","xncyi","xntili","xntixi","xntilyi","xntixyi","xnchili","xnchixi","xnchilyi","xnchixyi"],"んちゅ":["ntyu","nchu","ncyu","ntilyu","ntixyu","nchilyu","nchixyu","nntyu","nnchu","nncyu","nntilyu","nntixyu","nnchilyu","nnchixyu","xntyu","xnchu","xncyu","xntilyu","xntixyu","xnchilyu","xnchixyu"],"んちぇ":["ntye","nche","ncye","ntile","ntixe","ntilye","ntixye","nchile","nchixe","nchilye","nchixye","nntye","nnche","nncye","nntile","nntixe","nntilye","nntixye","nnchile","nnchixe","nnhilye","nnchixye","xntye","xnche","xncye","xntile","xntixe","xntilye","xntixye","xnchile","xnchixe","xnchilye","xnchixye"],"んちょ":["ntyo","ncho","ncyo","ntilyo","ntixyo","nchilyo","nchixyo","nntyo","nncho","nncyo","nntilyo","nntixyo","nnchilyo","nnchixyo","xntyo","xncho","xncyo","xntilyo","xntixyo","xnchilyo","xnchixyo"],"んぢゃ":["ndya","ndilya","ndixya","nndya","nndilya","nndixya","xndya","xndilya","xndixya"],"んぢゅ":["ndyu","ndilyu","ndixyu","nndyu","nndilyu","nndixyu","xndyu","xndilyu","xndixyu"],"んぢぇ":["ndye","ndile","ndixe","ndilye","ndixye","nndye","nndile","nndixe","nndilye","nndixye","xndye","xndile","xndixe","xndilye","xndixye"],"んぢょ":["ndyo","ndilyo","ndixyo","nndyo","nndilyo","nndixyo","xndyo","xndilyo","xndixyo"],"んつぁ":["ntsa","ntula","ntuxa","ntsula","ntsuxa","nntsa","nntula","nntuxa","nntsula","nntsuxa","xntsa","xntula","xntuxa","xntsula","xntsuxa"],"んつぃ":["ntsi","ntuli","ntuxi","ntulyi","ntuxyi","ntsuli","ntsuxi","ntsulyi","ntsuxyi","nntsi","nntuli","nntuxi","nntulyi","nntuxyi","nntsuli","nntsuxi","nntsulyi","nntsuxyi","xntsi","xntuli","xntuxi","xntulyi","xntuxyi","xntsuli","xntsuxi","xntsulyi","xntsuxyi"],"んつぇ":["ntse","ntule","ntuxe","ntulye","ntuxye","ntsule","ntsuxe","ntsulye","ntsuxye","nntse","nntule","nntuxe","nntulye","nntuxye","nntsule","nntsuxe","nntsulye","nntsuxye","xntse","xntule","xntuxe","xntulye","xntuxye","xntsule","xntsuxe","xntsulye","xntsuxye"],"んつぉ":["ntso","ntulo","ntuxo","ntsulo","ntsuxo","nntso","nntulo","nntuxo","nntsulo","nntsuxo","xntso","xntulo","xntuxo","xntsulo","xntsuxo"],"んてゃ":["ntha","ntelya","ntexya","nntha","nntelya","nntexya","xntha","xntelya","xntexya"],"んてぃ":["nthi","nteli","ntexi","ntelyi","ntexyi","nnthi","nnteli","nntexi","nntelyi","nntexyi","xnthi","xnteli","xntexi","xntelyi","xntexyi"],"んてゅ":["nthu","ntelyu","ntexyu","nnthu","nntelyu","nntexyu","xnthu","xntelyu","xntexyu"],"んてぇ":["nthe","ntele","ntexe","ntelye","ntexye","nnthe","nntele","nntexe","nntelye","nntexye","xnthe","xntele","xntexe","xntelye","xntexye"],"んてょ":["ntho","ntelyo","ntexyo","nntho","nntelyo","nntexyo","xntho","xntelyo","xntexyo"],"んでゃ":["ndha","ndelya","ndexya","nndha","nndelya","nndexya","xndha","xndelya","xndexya"],"んでぃ":["ndhi","ndeli","ndexi","ndelyi","ndexyi","nndhi","nndeli","nndexi","nndelyi","nndexyi","xndhi","xndeli","xndexi","xndelyi","xndexyi"],"んでゅ":["ndhu","ndelyu","ndexyu","nndhu","nndelyu","nndexyu","xndhu","xndelyu","xndexyu"],"んでぇ":["ndhe","ndele","ndexe","ndelye","ndexye","nndhe","nndele","nndexe","nndelye","nndexye","xndhe","xndele","xndexe","xndelye","xndexye"],"んでょ":["ndho","ndelyo","ndexyo","nndho","nndelyo","nndexyo","xndho","xndelyo","xndexyo"],"んとぁ":["ntwa","ntola","ntoxa","nntwa","nntola","nntoxa","xntwa","xntola","xntoxa"],"んとぃ":["ntwi","ntoli","ntoxi","ntolyi","ntoxyi","nntwi","nntoli","nntoxi","nntolyi","nntoxyi","xntwi","xntoli","xntoxi","xntolyi","xntoxyi"],"んとぅ":["ntwu","ntolu","ntoxu","nntwu","nntolu","nntoxu","xntwu","xntolu","xntoxu"],"んとぇ":["ntwe","ntole","ntoxe","ntolye","ntoxye","nntwe","nntole","nntoxe","nntolye","nntoxye","xntwe","xntole","xntoxe","xntolye","xntoxye"],"んとぉ":["ntwo","ntolo","ntoxo","nntwo","nntolo","nntoxo","xntwo","xntolo","xntoxo"],"んどぁ":["ndwa","ndola","ndoxa","nndwa","nndola","nndoxa","xndwa","xndola","xndoxa"],"んどぃ":["ndwi","ndoli","ndoxi","ndolyi","ndoxyi","nndwi","nndoli","nndoxi","nndolyi","nndoxyi","xndwi","xndoli","xndoxi","xndolyi","xndoxyi"],"んどぅ":["ndwu","ndolu","ndoxu","nndwu","nndolu","nndoxu","xndwu","xndolu","xndoxu"],"んどぇ":["ndwe","ndole","ndoxe","ndolye","ndoxye","nndwe","nndole","nndoxe","nndolye","nndoxye","xndwe","xndole","xndoxe","xndolye","xndoxye"],"んどぉ":["ndwo","ndolo","ndoxo","nndwo","nndolo","nndoxo","xndwo","xndolo","xndoxo"],"んにゃ":["nnnya","xnnya","nnnixya","xnnixya","nnnilya","xnnilya"],"んにゅ":["nnnyu","xnnyu","nnnixyu","xnnixyu","nnnilyu","xnnilyu"],"んにょ":["nnnyo","xnnyo","nnnixyo","xnnixyo","nnnilyo","xnnilyo"],"んぴゃ":["npya","npilya","npixya","nnpya","nnpilya","nnpixya","xnpya","xnpilya","xnpixya"],"んぴぃ":["npyi","npili","npixi","npilyi","npixyi","nnpyi","nnpili","nnpixi","nnpilyi","nnpixyi","xnpyi","xnpili","xnpixi","xnpilyi","xnpixyi"],"んぴゅ":["npyu","npilyu","npixyu","nnpyu","nnpilyu","nnpixyu","xnpyu","xnpilyu","xnpixyu"],"んぴぇ":["npye","npile","npixe","npilye","npixye","nnpye","nnpile","nnpixe","nnpilye","nnpixye","xnpye","xnpile","xnpixe","xnpilye","xnpixye"],"んぴょ":["npyo","npilyo","npixyo","nnpyo","nnpilyo","nnpixyo","xnpyo","xnpilyo","xnpixyo"],"んひゃ":["nhya","nhilya","nhixya","nnhya","nnhilya","nnhixya","xnhya","xnhilya","xnhixya"],"んひぃ":["nhyi","nhili","nhixi","nhilyi","nhixyi","nnhyi","nnhili","nnhixi","nnhilyi","nnhixyi","xnhyi","xnhili","xnhixi","xnhilyi","xnhixyi"],"んひゅ":["nhyu","nhilyu","nhixyu","nnhyu","nnhilyu","nnhixyu","xnhyu","xnhilyu","xnhixyu"],"んひぇ":["nhye","nhile","nhixe","nhilye","nhixye","nnhye","nnhile","nnhixe","nnhilye","nnhixye","xnhye","xnhile","xnhixe","xnhilye","xnhixye"],"んひょ":["nhyo","nhilyo","nhixyo","nnhyo","nnhilyo","nnhixyo","xnhyo","xnhilyo","xnhixyo"],"んびゃ":["nbya","nbilya","nbixya","nnbya","nnbilya","nnbixya","xnbya","xnbilya","xnbixya"],"んびぃ":["nbyi","nbili","nbixi","nbilyi","nbixyi","nnbyi","nnbili","nnbixi","nnbilyi","nnbixyi","xnbyi","xnbili","xnbixi","xnbilyi","xnbixyi"],"んびゅ":["nbyu","nbilyu","nbixyu","nnbyu","nnbilyu","nnbixyu","xnbyu","xnbilyu","xnbixyu"],"んびぇ":["nbye","nbile","nbixe","nbilye","nbixye","nnbye","nnbile","nnbixe","nnbilye","nnbixye","xnbye","xnbile","xnbixe","xnbilye","xnbixye"],"んびょ":["nbyo","nbilyo","nbixyo","nnbyo","nnbilyo","nnbixyo","xnbyo","xnbilyo","xnbixyo"],"んふゃ":["nfya","nfulya","nfuxya","nhulya","nhuxya","nnfya","nnfulya","nnfuxya","nnhulya","nnhuxya","xnfya","xnfulya","xnfuxya","xnhulya","xnhuxya"],"んふぃ":["nfi","nfyi","nfuli","nfuxi","nfulyi","nfuxyi","nhuli","nhuxi","nhulyi","nhuxyi","nnfi","nnfyi","nnfuli","nnfuxi","nnfulyi","nnfuxyi","nnhuli","nnhuxi","nnhulyi","nnhuxyi","xnfi","xnfyi","xnfuli","xnfuxi","xnfulyi","xnfuxyi","xnhuli","xnhuxi","xnhulyi","xnhuxyi"],"んふゅ":["nfyu","nfulyu","nfuxyu","nhulyu","nhuxyu","nnfyu","nnfulyu","nnfuxyu","nnhulyu","nnhuxyu","xnfyu","xnfulyu","xnfuxyu","xnhulyu","xnhuxyu"],"んふぇ":["nfe","nfye","nfule","nfuxe","nfulye","nfuxye","nhule","nhuxe","nhulye","nhuxye","nnfe","nnfye","nnfule","nnfuxe","nnfulye","nnfuxye","nnhule","nnhuxe","nnhulye","nnhuxye","xnfe","xnfye","xnfule","xnfuxe","xnfulye","xnfuxye","xnhule","xnhuxe","xnhulye","xnhuxye"],"んふょ":["nfyo","nfulyo","nfuxyo","nhulyo","nhuxyo","nnfyo","nnfulyo","nnfuxyo","nnhulyo","nnhuxyo","xnfyo","xnfulyo","xnfuxyo","xnhulyo","xnhuxyo"],"んふぁ":["nfa","nfula","nfuxa","nhula","nhuxa","nnfa","nnfula","nnfuxa","nnhula","nnhuxa","xnfa","xnfula","xnfuxa","xnhula","xnhuxa"],"んふぉ":["nfo","nfulo","nfuxo","nhulo","nhuxo","nnfo","nnfulo","nnfuxo","nnhulo","nnhuxo","xnfo","xnfulo","xnfuxo","xnhulo","xnhuxo"],"んみゃ":["nmya","nmilya","nmixya","nnmya","nnmilya","nnmixya","xnmya","xnmilya","xnmixya"],"んみぃ":["nmyi","nmili","nmixi","nmilyi","nmixyi","nnmyi","nnmili","nnmixi","nnmilyi","nnmixyi","xnmyi","xnmili","xnmixi","xnmilyi","xnmixyi"],"んみゅ":["nmyu","nmilyu","nmixyu","nnmyu","nnmilyu","nnmixyu","xnmyu","xnmilyu","xnmixyu"],"んみぇ":["nmye","nmile","nmixe","nmilye","nmixye","nnmye","nnmile","nnmixe","nnmilye","nnmixye","xnmye","xnmile","xnmixe","xnilye","xnmixye"],"んみょ":["nmyo","nmilyo","nmixyo","nnmyo","nnmilyo","nnmixyo","xnmyo","xnmilyo","xnmixyo"],"んりゃ":["nrya","nrilya","nrixya","nnrya","nnrilya","nnrixya","xnrya","xnrilya","xnrixya"],"んりぃ":["nryi","nrili","nrixi","nrilyi","nrixyi","nnryi","nnrili","nnrixi","nnrilyi","nnrixyi","xnryi","xnrili","xnrixi","xnrilyi","xnrixyi"],"んりゅ":["nryu","nrilyu","nrixyu","nnryu","nnrilyu","nnrixyu","xnryu","xnrilyu","xnrixyu"],"んりぇ":["nrye","nrile","nrixe","nrilye","nrixye","nnrye","nnrile","nnrixe","nnrilye","nnrixye","xnrye","xnrile","xnrixe","xnrilye","xnrixye"],"んりょ":["nryo","nrilyo","nrixyo","nnryo","nnrilyo","nnrixyo","xnryo","xnrilyo","xnrixyo"],"んうぁ":["nwha","nula","nuxa","nwula","nwuxa","nwhula","nwhuxa","nnwha","nnula","nnuxa","nnwula","nnwuxa","nnwhula","nnwhuxa","xnwha","xnula","xnuxa","xnwula","xnwuxa","xnwhula","xnwhuxa"],"んうぃ":["nwi","nwhi","nuli","nuxi","nulyi","nuxyi","nwuli","nwuxi","nwulyi","nwuxyi","nwhuli","nnwi","nnwhi","nnuli","nnuxi","nnulyi","nnuxyi","nnwuli","nnwuxi","nnwulyi","nnwuxyi","nnwhuli","xnwi","xnwhi","xnuli","xnuxi","xnulyi","xnuxyi","xnwuli","xnwuxi","xnwulyi","xnwuxyi","xnwhuli"],"んうぇ":["nwe","nwhe","nule","nuxe","nulye","nuxye","nwule","nwuxe","nwulye","nwuxye","nwhule","nwhuxe","nwhulye","nwhuxye","nnwe","nnwhe","nnule","nnuxe","nnulye","nnuxye","nnwule","nnwuxe","nnwulye","nnwuxye","nnwhule","nnwhuxe","nnwhulye","nnwhuxye","xnwe","xnwhe","xnule","xnuxe","xnulye","xnuxye","xnwule","xnwuxe","xnwulye","xnwuxye","xnwhule","xnwhuxe","xnwhulye","xnwhuxye"],"んうぉ":["nwho","nulo","nuxo","nwulo","nwuxo","nwhulo","nwhuxo","nnwho","nnulo","nnuxo","nnwulo","nnwuxo","nnwhulo","nnwhuxo","xnwho","xnulo","xnuxo","xnwulo","xnwuxo","xnwhulo","xnwhuxo"],"んゔぁ":["nva","nvula","nvuxa","nnva","nnvula","nnvuxa","xnva","xnvula","xnvuxa"],"んゔぃ":["nvi","nvyi","nvuli","nvuxi","nvulyi","nvuxyi","nnvi","nnvyi","nnvuli","nnvuxi","nnvulyi","nnvuxyi","xnvi","xnvyi","xnvuli","xnvuxi","xnvulyi","xnvuxyi"],"んゔ":["nvu","nnvu","xnvu"],"んゔぇ":["nve","nvye","nvule","nvuxe","nvulye","nvuxye","nnve","nnvye","nnvule","nnvuxe","nnvulye","nnvuxye","xnve","xnvye","xnvule","xnvuxe","xnvulye","xnvuxye"],"んゔぉ":["nvo","nvulo","nvuxo","nnvo","nnvulo","nnvuxo","xnvo","xnvulo","xnvuxo"],"んゔゃ":["nvya","nvulya","nvuxya","nnvya","nnvulya","nnvuxya","xnvya","xnvulya","xnvuxya"],"んゔゅ":["nvyu","nvulyu","nvuxyu","nnvyu","nnvulyu","nnvuxyu","xnvyu","xnvulyu","xnvuxyu"],"んゔょ":["nvyo","nvulyo","nvuxyo","nnvyo","nnvulyo","nnvuxyo","xnvyo","xnvulyo","xnvuxyo"],"んゐ":["nwyi","nnwyi","xnwyi"],"んゑ":["nwye","nnwye","xnwye"],"ん、":["n","","nn","","xn",""],"っか":["kka","cca","ltuka","xtuka","ltsuka","xtsuka","ltuca","xtuca","ltsuca","xtsuca"],"っき":["kki","ltuki","xtuki","ltsuki","xtsuki"],"っく":["kku","ccu","ltuku","xtuku","ltsuku","xtsuku","ltucu","xtucu","ltsucu","xtsucu"],"っけ":["kke","ltuke","xtuke","ltsuke","xtsuke"],"っこ":["kko","cco","ltuko","xtuko","ltsuko","xtsuko","ltuco","xtuco","ltsuco","xtsuco"],"っさ":["ssa","ltusa","xtusa","ltsusa","xtsusa"],"っし":["ssi","cci","sshi","ltusi","xtsusi","ltsusi","xtsusi","ltuci","xtuci","ltsuci","xtsuci","ltushi","xtushi","ltsushi","xtsushi"],"っす":["ssu","ltusu","xtusu","ltsusu","xtsusu"],"っせ":["sse","cce","ltuse","xtuse","ltsuse","xtsuse","ltuce","xtuce","ltsuce","xtsuce"],"っそ":["sso","ltuso","xtuso","ltsuso","xtsuso"],"った":["tta","ltuta","xtuta","ltsuta","xtsuta"],"っち":["tti","cchi","ltuti","xtuti","ltsuti","xtsuti","ltuchi","xtuchi","ltsuchi","xtsuchi"],"っつ":["ttu","ttsu","ltutu","xtutu","ltsutu","xtsutu","ltutsu","xtutsu","ltsutsu","xtsutsu"],"って":["tte","ltute","xtute","ltsute","xtsute"],"っと":["tto","ltuto","xtuto","ltsuto","xtsuto"],"っな":["ltuna","xtuna","ltsuna","xtsuna"],"っに":["ltuni","xtuni","ltsuni","xtsuni"],"っぬ":["ltunu","xtunu","ltsunu","xtsunu"],"っね":["ltune","xtune","ltsune","xtsune"],"っの":["ltuno","xtuno","ltsuno","xtsuno"],"っは":["hha","ltuha","xtuha","ltsuha","xtsuha"],"っひ":["hhi","ltuhi","xtuhi","ltsuhi","xtsuhi"],"っふ":["ffu","hhu","ltufu","xtufu","ltsufu","xtsufu","ltuhu","xtuhu","ltsuhu","xtsuhu"],"っへ":["hhe","ltuhe","xtuhe","ltsuhe","xtsuhe"],"っほ":["hho","ltuho","xtuho","ltsuho","xtsuho"],"っま":["mma","ltuma","xtuma","ltsuma","xtsuma"],"っみ":["mmi","ltumi","xtumi","ltsumi","xtsumi"],"っむ":["mmu","ltumu","xtumu","ltsumu","xtsumu"],"っめ":["mme","ltume","xtume","ltsume","xtsume"],"っも":["mmo","ltumo","xtumo","ltsumo","xtsumo"],"っや":["yya","ltuya","xtuya","ltsuya","xtsuya"],"っゆ":["yyu","ltuyu","xtuyu","ltsuyu","xtsuyu"],"っよ":["yyo","ltuyo","xtuyo","ltsuyo","xtsuyo"],"っら":["rra","ltura","xtura","ltsura","xtsura"],"っり":["rri","lturi","xturi","ltsuri","xtsuri"],"っる":["rru","lturu","xturu","ltsuru","xtsuru"],"っれ":["rre","lture","xture","ltsure","xtsure"],"っろ":["rro","lturo","xturo","ltsuro","xtsuro"],"っわ":["wwa","ltuwa","xtuwa","ltsuwa","xtsuwa"],"っを":["wwo","ltuwo","xtuwo","ltsuwo","xtsuwo"],"っが":["gga","ltuga","xtuga","ltsuga","xtsuga"],"っぎ":["ggi","ltugi","xtugi","ltsugi","xtsugi"],"っぐ":["ggu","ltugu","xtugu","ltsugu","xtsugu"],"っげ":["gge","ltuge","xtuge","ltsuge","xtsuge"],"っご":["ggo","ltugo","xtugo","ltsugo","xtsugo"],"っざ":["zza","ltuza","xtuza","ltsuza","xtsuza"],"っじ":["jji","zzi","ltuji","xtuji","ltsuji","xtsuji","ltuzi","xtuzi","ltsuzi","xtsuzi"],"っず":["zzu","ltuzu","xtuzu","ltsuzu","xtsuzu"],"っぜ":["zze","ltuze","xtuze","ltsuze","xtsuze"],"っぞ":["zzo","ltuzo","xtuzo","ltsuzo","xtsuzo"],"っだ":["dda","ltuda","xtuda","ltsuda","xtsuda"],"っぢ":["ddi","ltudi","xtudi","ltsudi","xtsudi"],"っづ":["ddu","ltudu","xtudu","ltsudu","xtsudu"],"っで":["dde","ltude","xtude","ltsude","xtsude"],"っど":["ddo","ltudo","xtudo","ltsudo","xtsudo"],"っば":["bba","ltuba","xtuba","ltsuba","xtsuba"],"っび":["bbi","ltubi","xtubi","ltsubi","xtsubi"],"っぶ":["bbu","ltubu","xtubu","ltsubu","xtsubu"],"っべ":["bbe","ltube","xtube","ltsube","xtsube"],"っぼ":["bbo","ltubo","xtubo","ltsubo","xtsubo"],"っぱ":["ppa","ltupa","xtupa","ltsupa","xtsupa"],"っぴ":["ppi","ltupi","xtupi","ltsupi","xtsupi"],"っぷ":["ppu","ltupu","xtupu","ltsupu","xtsupu"],"っぺ":["ppe","ltupe","xtupe","ltsupe","xtsupe"],"っぽ":["ppo","ltupo","xtupo","ltsupo","xtsupo"],"っきゃ":["kkya","kkilya","kkixya","ltukya","ltukilya","ltukixya","xtukya","xtukilya","xtukixya","ltsukya","ltsukilya","ltsukixya","xtsukya","xtsukilya","xtsukixya"],"っきぃ":["kkyi","kkili","kkilyi","kkixi","kkixyi","ltukyi","ltukili","ltukilyi","ltukixi","ltukixyi","xtukyi","xtukili","xtukilyi","xtukixi","xtukixyi","ltsukyi","ltsukili","ltsukilyi","ltsukixi","ltsukixyi","ltsukyi","xtsukili","xtsukilyi","xtsukixi","xtsukixyi"],"っきゅ":["kkyu","kkilyu","kkixyu","ltukyu","ltukilyu","ltukixyu","xtukyu","xtukilyu","xtukixyu","ltsukyu","ltsukilyu","ltsukixyu","xtsukyu","xtsukilyu","xtsukixyu"],"っきょ":["kkyo","kkilyo","kkixyo","ltukyo","xtukyo","ltsukyo","xtsukyo","ltukilyo","xtukilyo","ltsukilyo","xtsukilyo","ltukixyo","xtukixyo","ltsukixyo","xtsukixyo"],"っぎゃ":["ggya","ggilya","ggixya","ltugya","xtugya","ltsugya","xtsugya","ltugilya","xtugilya","ltsugilya","xtsugilya","ltugixya","xtugixya","ltsugixya","xtsugixya"],"っぎぃ":["ggyi","ggili","ggilyi","ggixi","ggixyi","ltugyi","xtugyi","ltsugyi","xtsugyi","ltugili","xtugili","ltsugili","xtsugili","ltugilyi","xtugilyi","ltsugilyi","xtsugilyi","ltugixi","xtugixi","ltsugixi","xtsugixi","ltugixyi","xtugixyi","ltsugixyi","xtsugixyi"],"っぎゅ":["ggyu","ggilyu","ggixyu","ltugyu","xtugyu","ltsugyu","xtsugyu","ltugilyu","xtugilyu","ltsugilyu","xtsugilyu","ltugixyu","xtugixyu","ltsugixyu","xtsugixyu"],"っぎょ":["ggyo","ggilyo","ggixyo","ltugyo","xtugyo","ltsugyo","xtsugyo","ltugilyo","xtugilyo","ltsugilyo","xtsugilyo","ltugixyo","xtugixyo","ltsugixyo","xtsugixyo"],"っしゃ":["ssya","ssha","ssilya","ssixya","sshilya","sshixya","ccilya","ccixya","ltusya","xtusya","ltsusya","xtsusya","ltusha","xtusha","ltsusha","xtsusha","ltusilya","xtusilya","ltsusilya","xtsusilya","ltusixya","xtusixya","ltsusixya","xtsusixya","ltushilya","xtushilya","ltsushilya","xtsushilya","ltushixya","xtushixya","ltsushixya","xtsushixya","ltucilya","xtucilya","ltsucilya","xtsucilya","ltucixya","xtucixya","ltsucixya","xtsucixya"],"っしぃ":["ssyi","ssili","ssixi","ssilyi","ssixyi","sshili","sshixi","sshilyi","sshixyi","ccili","ccixi","ccilyi","ccixyi","ltusyi","xtusyi","ltsusyi","xtsusyi","ltusili","xtusili","ltsusili","xtsusili","ltusixi","xtusixi","ltsusixi","xtsusixi","ltusilyi","xtusilyi","ltsusilyi","xtsusilyi","ltusixyi","xtusixyi","ltsusixyi","xtsusixyi","ltushili","xtushili","ltsushili","xtsushili","ltushixi","xtushixi","ltsushixi","xtsushixi","ltushilyi","xtushilyi","ltsushilyi","xtsushilyi","ltushixyi","xtushixyi","ltsushixyi","xtsushixyi","ltucili","xtucili","ltsucili","xtsucili","ltucixi","xtucixi","ltsucixi","xtsucixi","ltucilyi","xtucilyi","ltsucilyi","xtsucilyi","ltucixyi","xtucixyi","ltsucixyi","xtsucixyi"],"っしゅ":["ssyu","sshu","ssilyu","ssixyu","sshilyu","sshixyu","ccilyu","ccixyu","ltusyu","xtusyu","ltsusyu","xtsusyu","ltushu","xtushu","ltsushu","xtsushu","ltusilyu","xtusilyu","ltsusilyu","xtsusilyu","ltusixyu","xtusixyu","ltsusixyu","xtsusixyu","ltushilyu","xtushilyu","ltsushilyu","xtsushilyu","ltushixyu","xtushixyu","ltsushixyu","xtsushixyu","ltucilyu","xtucilyu","ltsucilyu","xtsucilyu","ltucixyu","xtucixyu","ltsucixyu","xtsucixyu"],"っしぇ":["ssye","sshe","ssile","ssilye","ssixe","ssixye","sshile","sshilye","sshixe","sshixye","ccile","ccilye","ccixe","ccixye","ltusye","xtusye","ltsusye","xtsusye","ltushe","xtushe","ltsushe","xtsushe","ltusile","xtusile","ltsusile","xtsusile","ltusilye","xtusilye","ltsusilye","xtsusilye","ltusixe","xtusixe","ltsusixe","xtsusixe","ltusixye","xtusixye","ltsusixye","xtsusixye","ltushile","xtushile","ltsushile","xtsushile","ltushilye","xtushilye","ltsushilye","xtsushilye","ltushixe","xtushixe","ltsushixe","xtsushixe","ltushixye","xtushixye","ltsushixye","xtsushixye","ltucile","xtucile","ltsucile","xtsucile","ltucilye","xtucilye","ltsucilye","xtsucilye","ltucixe","xtucixe","ltsucixe","xtsucixe","ltucixye","xtucixye","ltsucixye","xtsucixye"],"っしょ":["ssyo","ssho","ssilyo","ssixyo","sshilyo","sshixyo","ccilyo","ccixyo","ltusyo","xtusyo","ltsusyo","xtsusyo","ltusho","xtusho","ltsusho","xtsusho","ltusilyo","xtusilyo","ltsusilyo","xtsusilyo","ltusixyo","xtusixyo","ltsusixyo","xtsusixyo","ltushilyo","xtushilyo","ltsushilyo","xtsushilyo","ltushixyo","xtushixyo","ltsushixyo","xtsushixyo","ltucilyo","xtucilyo","ltsucilyo","xtsucilyo","ltucixyo","xtucixyo","ltsucixyo","xtsucixyo"],"っじゃ":["jja","jjya","zzya","jjilya","jjixya","zzilya","zzixya","ltuja","xtuja","ltsuja","xtsuja","ltujya","xtujya","ltsujya","xtsujya","ltuzya","xtuzya","ltsuzya","xtsuzya","ltujilya","xtujilya","ltsujilya","xtsujilya","ltujixya","xtujixya","ltsujixya","xtsujixya","ltuzilya","xtuzilya","ltsuzilya","xtsuzilya","ltuzixya","xtuzixya","ltsuzixya","xtsuzixya"],"っじぃ":["jjyi","zzyi","jjili","jjixi","jjilyi","jjixyi","zzili","zzixi","zzilyi","zzixyi","ltujyi","xtujyi","ltsujyi","xtsujyi","ltuzyi","xtuzyi","ltsuzyi","xtsuzyi","ltujili","xtujili","ltsujili","xtsujili","ltujixi","xtujixi","ltsujixi","xtsujixi","ltujilyi","xtujilyi","ltsujilyi","xtsujilyi","ltujixyi","xtujixyi","ltsujixyi","xtsujixyi","ltuzili","xtuzili","ltsuzili","xtsuzili","ltuzixi","xtuzixi","ltsuzixi","xtsuzixi","ltuzilyi","xtuzilyi","ltsuzilyi","xtsuzilyi","ltuzixyi","xtuzixyi","ltsuzixyi","xtsuzixyi"],"っじゅ":["jju","jjyu","zzyu","jjilyu","jjixyu","zzilyu","zzixyu","ltuju","xtuju","ltsuju","xtsuju","ltujyu","xtujyu","ltsujyu","xtsujyu","ltuzyu","xtuzyu","ltsuzyu","xtsuzyu","ltujilyu","xtujilyu","ltsujilyu","xtsujilyu","ltujixyu","xtujixyu","ltsujixyu","xtsujixyu","ltuzilyu","xtuzilyu","ltsuzilyu","xtsuzilyu","ltuzixyu","xtuzixyu","ltsuzixyu","xtsuzixyu"],"っじぇ":["jje","jjye","zzye","jjile","jjixe","jjilye","jjixye","zzile","zzixe","zzilye","zzixye","ltuje","xtuje","ltsuje","xtsuje","ltujye","xtujye","ltsujye","xtsujye","ltuzye","xtuzye","ltsuzye","xtsuzye","ltujile","xtujile","ltsujile","xtsujile","ltujixe","xtujixe","ltsujixe","xtsujixe","ltujilye","xtujilye","ltsujilye","xtsujilye","ltujixye","xtujixye","ltsujixye","xtsujixye","ltuzile","xtuzile","ltsuzile","xtsuzile","ltuzixe","xtuzixe","ltsuzixe","xtsuzixe","ltuzilye","xtuzilye","ltsuzilye","xtsuzilye","ltuzixye","xtuzixye","ltsuzixye","xtsuzixye"],"っじょ":["jjo","jjyo","zzyo","jjilyo","jjixyo","zzilyo","zzixyo","ltujo","xtujo","ltsujo","xtsujo","ltujyo","xtujyo","ltsujyo","xtsujyo","ltuzyo","xtuzyo","ltsuzyo","xtsuzyo","ltujilyo","xtujilyo","ltsujilyo","xtsujilyo","ltujixyo","xtujixyo","ltsujixyo","xtsujixyo","ltuzilyo","xtuzilyo","ltsuzilyo","xtsuzilyo","ltuzixyo","xtuzixyo","ltsuzixyo","xtsuzixyo"],"っちゃ":["ttya","ccha","ccya","ttilya","ttixya","cchilya","cchixya","ltutya","xtutya","ltsutya","xtsutya","ltucha","xtucha","ltsucha","xtsucha","ltucya","xtucya","ltsucya","xtsucya","ltutilya","xtutilya","ltsutilya","xtsutilya","ltutixya","xtutixya","ltsutixya","xtsutixya","ltuchilya","xtuchilya","ltsuchilya","xtsuchilya","ltuchixya","xtuchixya","ltsuchixya","xtsuchixya"],"っちぃ":["ttyi","ccyi","ttili","ttixi","ttilyi","ttixyi","cchili","cchixi","cchilyi","cchixyi","ltutyi","xtutyi","ltsutyi","xtsutyi","ltucyi","xtucyi","ltsucyi","xtsucyi","ltutili","xtutili","ltsutili","xtsutili","ltutixi","xtutixi","ltsutixi","xtsutixi","ltutilyi","xtutilyi","ltsutilyi","xtsutilyi","ltutixyi","xtutixyi","ltsutixyi","xtsutixyi","ltuchili","xtuchili","ltsuchili","xtsuchili","ltuchixi","xtuchixi","ltsuchixi","xtsuchixi","ltuchilyi","xtuchilyi","ltsuchilyi","xtsuchilyi","ltuchixyi","xtuchixyi","ltsuchixyi","xtsuchixyi"],"っちゅ":["ttyu","cchu","ccyu","ttilyu","ttixyu","cchilyu","cchixyu","ltutyu","xtutyu","ltsutyu","xtsutyu","ltuchu","xtuchu","ltsuchu","xtsuchu","ltucyu","xtucyu","ltsucyu","xtsucyu","ltutilyu","xtutilyu","ltsutilyu","xtsutilyu","ltutixyu","xtutixyu","ltsutixyu","xtsutixyu","ltuchilyu","xtuchilyu","ltsuchilyu","xtsuchilyu","ltuchixyu","xtuchixyu","ltsuchixyu","xtsuchixyu"],"っちぇ":["ttye","cche","ccye","ttile","ttixe","ttilye","ttixye","cchile","cchixe","cchilye","cchixye","ltutye","xtutye","ltsutye","xtsutye","ltuche","xtuche","ltsuche","xtsuche","ltucye","xtucye","ltsucye","xtsucye","ltutile","xtutile","ltsutile","xtsutile","ltutixe","xtutixe","ltsutixe","xtsutixe","ltutilye","xtutilye","ltsutilye","xtsutilye","ltutixye","xtutixye","ltsutixye","xtsutixye","ltuchile","xtuchile","ltsuchile","xtsuchile","ltuchixe","xtuchixe","ltsuchixe","xtsuchixe","ltuchilye","xtuchilye","ltsuchilye","xtsuchilye","ltuchixye","xtuchixye","ltsuchixye","xtsuchixye"],"っちょ":["ttyo","ccho","ccyo","ttilyo","ttixyo","cchilyo","cchixyo","ltutyo","xtutyo","ltsutyo","xtsutyo","ltucho","xtucho","ltsucho","xtsucho","ltucyo","xtucyo","ltsucyo","xtsucyo","ltutilyo","xtutilyo","ltsutilyo","xtsutilyo","ltutixyo","xtutixyo","ltsutixyo","xtsutixyo","ltuchilyo","xtuchilyo","ltsuchilyo","xtsuchilyo","ltuchixyo","xtuchixyo","ltsuchixyo","xtsuchixyo"],"っぢゃ":["ddya","ddilya","ddixya","ltudya","xtudya","ltsudya","xtsudya","ltudilya","xtudilya","ltsudilya","xtsudilya","ltudixya","xtudixya","ltsudixya","xtsudixya"],"っぢゅ":["ddyu","ddilyu","ddixyu","ltudyu","xtudyu","ltsudyu","xtsudyu","ltudilyu","xtudilyu","ltsudilyu","xtsudilyu","ltudixyu","xtudixyu","ltsudixyu","xtsudixyu"],"っぢぇ":["ddye","ddile","ddixe","ddilye","ddixye","ltudye","xtudye","ltsudye","xtsudye","ltudile","xtudile","ltsudile","xtsudile","ltudixe","xtudixe","ltsudixe","xtsudixe","ltudilye","xtudilye","ltsudilye","xtsudilye","ltudixye","xtudixye","ltsudixye","xtsudixye"],"っぢょ":["ddyo","ddilyo","ddixyo","ltudyo","xtudyo","ltsudyo","xtsudyo","ltudilyo","xtudilyo","ltsudilyo","xtsudilyo","ltudixyo","xtudixyo","ltsudixyo","xtsudixyo"],"っつぁ":["ttsa","ttula","ttuxa","ttsula","ttsuxa","ltutsa","xtutsa","ltsutsa","xtsutsa","ltutula","xtutula","ltsutula","xtsutula","ltutuxa","xtutuxa","ltsutuxa","xtsutuxa","ltutsula","xtutsula","ltsutsula","xtsutsula","ltutsuxa","xtutsuxa","ltsutsuxa","xtsutsuxa"],"っつぃ":["ttsi","ttuli","ttuxi","ttulyi","ttuxyi","ttsuli","ttsuxi","ttsulyi","ttsuxyi","ltutsi","xtutsi","ltsutsi","xtsutsi","ltutuli","xtutuli","ltsutuli","xtsutuli","ltutuxi","xtutuxi","ltsutuxi","xtsutuxi","ltutulyi","xtutulyi","ltsutulyi","xtsutulyi","ltutuxyi","xtutuxyi","ltsutuxyi","xtsutuxyi","ltutsuli","xtutsuli","ltsutsuli","xtsutsuli","ltutsuxi","xtutsuxi","ltsutsuxi","xtsutsuxi","ltutsulyi","xtutsulyi","ltsutsulyi","xtsutsulyi","ltutsuxyi","xtutsuxyi","ltsutsuxyi","xtsutsuxyi"],"っつぇ":["ttse","ttule","ttuxe","ttulye","ttuxye","ttsule","ttsuxe","ttsulye","ttsuxye","ltutse","xtutse","ltsutse","xtsutse","ltutule","xtutule","ltsutule","xtsutule","ltutuxe","xtutuxe","ltsutuxe","xtsutuxe","ltutulye","xtutulye","ltsutulye","xtsutulye","ltutuxye","xtutuxye","ltsutuxye","xtsutuxye","ltutsule","xtutsule","ltsutsule","xtsutsule","ltutsuxe","xtutsuxe","ltsutsuxe","xtsutsuxe","ltutsulye","xtutsulye","ltsutsulye","xtsutsulye","ltutsuxye","xtutsuxye","ltsutsuxye","xtsutsuxye"],"っつぉ":["ttso","ttulo","ttuxo","ttsulo","ttsuxo","ltutso","xtutso","ltsutso","xtsutso","ltutulo","xtutulo","ltsutulo","xtsutulo","ltutuxo","xtutuxo","ltsutuxo","xtsutuxo","ltutsulo","xtutsulo","ltsutsulo","xtsutsulo","ltutsuxo","xtutsuxo","ltsutsuxo","xtsutsuxo"],"ってゃ":["ttha","ttelya","ttexya","ltutha","xtutha","ltsutha","xtsutha","ltutelya","xtutelya","ltsutelya","xtsutelya","ltutexya","xtutexya","ltsutexya","xtsutexya"],"ってぃ":["tthi","tteli","ttexi","ttelyi","ttexyi","ltuthi","xtuthi","ltsuthi","xtsuthi","ltuteli","xtuteli","ltsuteli","xtsuteli","ltutexi","xtutexi","ltsutexi","xtsutexi","ltutelyi","xtutelyi","ltsutelyi","xtsutelyi","ltutexyi","xtutexyi","ltsutexyi","xtsutexyi"],"ってゅ":["tthu","ttelyu","ttexyu","ltuthu","xtuthu","ltsuthu","xtsuthu","ltutelyu","xtutelyu","ltsutelyu","xtsutelyu","ltutexyu","xtutexyu","ltsutexyu","xtsutexyu"],"ってぇ":["tthe","ttele","ttexe","ttelye","ttexye","ltuthe","xtuthe","ltsuthe","xtsuthe","ltutele","xtutele","ltsutele","xtsutele","ltutexe","xtutexe","ltsutexe","xtsutexe","ltutelye","xtutelye","ltsutelye","xtsutelye","ltutexye","xtutexye","ltsutexye","xtsutexye"],"ってょ":["ttho","ttelyo","ttexyo","ltutho","xtutho","ltsutho","xtsutho","ltutelyo","xtutelyo","ltsutelyo","xtsutelyo","ltutexyo","xtutexyo","ltsutexyo","xtsutexyo"],"っでゃ":["ddha","ddelya","ddexya","ltudha","xtudha","ltsudha","xtsudha","ltudelya","xtudelya","ltsudelya","xtsudelya","ltudexya","xtudexya","ltsudexya","xtsudexya"],"っでぃ":["ddhi","ddeli","ddexi","ddelyi","ddexyi","ltudhi","xtudhi","ltsudhi","xtsudhi","ltudeli","xtudeli","ltsudeli","xtsudeli","ltudexi","xtudexi","ltsudexi","xtsudexi","ltudelyi","xtudelyi","ltsudelyi","xtsudelyi","ltudexyi","xtudexyi","ltsudexyi","xtsudexyi"],"っでゅ":["ddhu","ddelyu","ddexyu","ltudhu","xtudhu","ltsudhu","xtsudhu","ltudelyu","xtudelyu","ltsudelyu","xtsudelyu","ltudexyu","xtudexyu","ltsudexyu","xtsudexyu"],"っでぇ":["ddhe","ddele","ddexe","ddelye","ddexye","ltudhe","xtudhe","ltsudhe","xtsudhe","ltudele","xtudele","ltsudele","xtsudele","ltudexe","xtudexe","ltsudexe","xtsudexe","ltudelye","xtudelye","ltsudelye","xtsudelye","ltudexye","xtudexye","ltsudexye","xtsudexye"],"っでょ":["ddho","ddelyo","ddexyo","ltudho","xtudho","ltsudho","xtsudho","ltudelyo","xtudelyo","ltsudelyo","xtsudelyo","ltudexyo","xtudexyo","ltsudexyo","xtsudexyo"],"っぴゃ":["ppya","ppilya","ppixya","ltupya","xtupya","ltsupya","xtsupya","ltupilya","xtupilya","ltsupilya","xtsupilya","ltupixya","xtupixya","ltsupixya","xtsupixya"],"っぴぃ":["ppyi","ppili","ppixi","ppilyi","ppixyi","ltupyi","xtupyi","ltsupyi","xtsupyi","ltupili","xtupili","ltsupili","xtsupili","ltupixi","xtupixi","ltsupixi","xtsupixi","ltupilyi","xtupilyi","ltsupilyi","xtsupilyi","ltupixyi","xtupixyi","ltsupixyi","xtsupixyi"],"っぴゅ":["ppyu","ppilyu","ppixyu","ltupyu","xtupyu","ltsupyu","xtsupyu","ltupilyu","xtupilyu","ltsupilyu","xtsupilyu","ltupixyu","xtupixyu","ltsupixyu","xtsupixyu"],"っぴぇ":["ppye","ppile","ppixe","ppilye","ppixye","ltupye","xtupye","ltsupye","xtsupye","ltupile","xtupile","ltsupile","xtsupile","ltupixe","xtupixe","ltsupixe","xtsupixe","ltupilye","xtupilye","ltsupilye","xtsupilye","ltupixye","xtupixye","ltsupixye","xtsupixye"],"っぴょ":["ppyo","ppilyo","ppixyo","ltupyo","xtupyo","ltsupyo","xtsupyo","ltupilyo","xtupilyo","ltsupilyo","xtsupilyo","ltupixyo","xtupixyo","ltsupixyo","xtsupixyo"],"っひゃ":["hhya","hhilya","hhixya","ltuhya","xtuhya","ltsuhya","xtsuhya","ltuhilya","xtuhilya","ltsuhilya","xtsuhilya","ltuhixya","xtuhixya","ltsuhixya","xtsuhixya"],"っひぃ":["hhyi","hhili","hhixi","hhilyi","hhixyi","ltuhyi","xtuhyi","ltsuhyi","xtsuhyi","ltuhili","xtuhili","ltsuhili","xtsuhili","ltuhixi","xtuhixi","ltsuhixi","xtsuhixi","ltuhilyi","xtuhilyi","ltsuhilyi","xtsuhilyi","ltuhixyi","xtuhixyi","ltsuhixyi","xtsuhixyi"],"っひゅ":["hhyu","hhilyu","hhixyu","ltuhyu","xtuhyu","ltsuhyu","xtsuhyu","ltuhilyu","xtuhilyu","ltsuhilyu","xtsuhilyu","ltuhixyu","xtuhixyu","ltsuhixyu","xtsuhixyu"],"っひぇ":["hhye","hhile","hhixe","hhilye","hhixye","ltuhye","xtuhye","ltsuhye","xtsuhye","ltuhile","xtuhile","ltsuhile","xtsuhile","ltuhixe","xtuhixe","ltsuhixe","xtsuhixe","ltuhilye","xtuhilye","ltsuhilye","xtsuhilye","ltuhixye","xtuhixye","ltsuhixye","xtsuhixye"],"っひょ":["hhyo","hhilyo","hhixyo","ltuhyo","xtuhyo","ltsuhyo","xtsuhyo","ltuhilyo","xtuhilyo","ltsuhilyo","xtsuhilyo","ltuhixyo","xtuhixyo","ltsuhixyo","xtsuhixyo"],"っびゃ":["bbya","bbilya","bbixya","ltubya","xtubya","ltsubya","xtsubya","ltubilya","xtubilya","ltsubilya","xtsubilya","ltubixya","xtubixya","ltsubixya","xtsubixya"],"っびぃ":["bbyi","bbili","bbixi","bbilyi","bbixyi","ltubyi","xtubyi","ltsubyi","xtsubyi","ltubili","xtubili","ltsubili","xtsubili","ltubixi","xtubixi","ltsubixi","xtsubixi","ltubilyi","xtubilyi","ltsubilyi","xtsubilyi","ltubixyi","xtubixyi","ltsubixyi","xtsubixyi"],"っびゅ":["bbyu","bbilyu","bbixyu","ltubyu","xtubyu","ltsubyu","xtsubyu","ltubilyu","xtubilyu","ltsubilyu","xtsubilyu","ltubixyu","xtubixyu","ltsubixyu","xtsubixyu"],"っびぇ":["bbye","bbile","bbixe","bbilye","bbixye","ltubye","xtubye","ltsubye","xtsubye","ltubile","xtubile","ltsubile","xtsubile","ltubixe","xtubixe","ltsubixe","xtsubixe","ltubilye","xtubilye","ltsubilye","xtsubilye","ltubixye","xtubixye","ltsubixye","xtsubixye"],"っびょ":["bbyo","bbilyo","bbixyo","ltubyo","xtubyo","ltsubyo","xtsubyo","ltubilyo","xtubilyo","ltsubilyo","xtsubilyo","ltubixyo","xtubixyo","ltsubixyo","xtsubixyo"],"っふぁ":["ffa","ffula","ffuxa","hhula","hhuxa","ltufa","xtufa","ltsufa","xtsufa","ltufula","xtufula","ltsufula","xtsufula","ltufuxa","xtufuxa","ltsufuxa","xtsufuxa","ltuhula","xtuhula","ltsuhula","xtsuhula","ltuhuxa","xtuhuxa","ltsuhuxa","xtsuhuxa"],"っふぃ":["ffi","ffyi","ffuli","ffuxi","ffulyi","ffuxyi","hhuli","hhuxi","hhulyi","hhuxyi","ltufi","xtufi","ltsufi","xtsufi","ltufyi","xtufyi","ltsufyi","xtsufyi","ltufuli","xtufuli","ltsufuli","xtsufuli","ltufuxi","xtufuxi","ltsufuxi","xtsufuxi","ltufulyi","xtufulyi","ltsufulyi","xtsufulyi","ltufuxyi","xtufuxyi","ltsufuxyi","xtsufuxyi","ltuhuli","xtuhuli","ltsuhuli","xtsuhuli","ltuhuxi","xtuhuxi","ltsuhuxi","xtsuhuxi","ltuhulyi","xtuhulyi","ltsuhulyi","xtsuhulyi","ltuhuxyi","xtuhuxyi","ltsuhuxyi","xtsuhuxyi"],"っふぇ":["ffe","ffye","ffule","ffuxe","ffulye","ffuxye","hhule","hhuxe","hhulye","hhuxye","ltufe","xtufe","ltsufe","xtsufe","ltufye","xtufye","ltsufye","xtsufye","ltufule","xtufule","ltsufule","xtsufule","ltufuxe","xtufuxe","ltsufuxe","xtsufuxe","ltufulye","xtufulye","ltsufulye","xtsufulye","ltufuxye","xtufuxye","ltsufuxye","xtsufuxye","ltuhule","xtuhule","ltsuhule","xtsuhule","ltuhuxe","xtuhuxe","ltsuhuxe","xtsuhuxe","ltuhulye","xtuhulye","ltsuhulye","xtsuhulye","ltuhuxye","xtuhuxye","ltsuhuxye","xtsuhuxye"],"っふぉ":["ffo","ffulo","ffuxo","hhulo","hhuxo","ltufo","xtufo","ltsufo","xtsufo","ltufulo","xtufulo","ltsufulo","xtsufulo","ltufuxo","xtufuxo","ltsufuxo","xtsufuxo","ltuhulo","xtuhulo","ltsuhulo","xtsuhulo","ltuhuxo","xtuhuxo","ltsuhuxo","xtsuhuxo"],"っみゃ":["mmya","mmilya","mmixya","ltumya","xtumya","ltsumya","xtsumya","ltumilya","xtumilya","ltsumilya","xtsumilya","ltumixya","xtumixya","ltsumixya","xtsumixya"],"っみぃ":["mmyi","mmili","mmixi","mmilyi","mmixyi","ltumyi","xtumyi","ltsumyi","xtsumyi","ltumili","xtumili","ltsumili","xtsumili","ltumixi","xtumixi","ltsumixi","xtsumixi","ltumilyi","xtumilyi","ltsumilyi","xtsumilyi","ltumixyi","xtumixyi","ltsumixyi","xtsumixyi"],"っみゅ":["mmyu","mmilyu","mmixyu","ltumyu","xtumyu","ltsumyu","xtsumyu","ltumilyu","xtumilyu","ltsumilyu","xtsumilyu","ltumixyu","xtumixyu","ltsumixyu","xtsumixyu"],"っみぇ":["mmye","mmile","mmixe","mmilye","mmixye","ltumye","xtumye","ltsumye","xtsumye","ltumile","xtumile","ltsumile","xtsumile","ltumixe","xtumixe","ltsumixe","xtsumixe","ltumilye","xtumilye","ltsumilye","xtsumilye","ltumixye","xtumixye","ltsumixye","xtsumixye"],"っみょ":["mmyo","mmilyo","mmixyo","ltumyo","xtumyo","ltsumyo","xtsumyo","ltumilyo","xtumilyo","ltsumilyo","xtsumilyo","ltumixyo","xtumixyo","ltsumixyo","xtsumixyo"],"っりゃ":["rrya","rrilya","rrixya","lturya","xturya","ltsurya","xtsurya","lturilya","xturilya","ltsurilya","xtsurilya","lturixya","xturixya","ltsurixya","xtsurixya"],"っりぃ":["rryi","rrili","rrixi","rrilyi","rrixyi","lturyi","xturyi","ltsuryi","xtsuryi","lturili","xturili","ltsurili","xtsurili","lturixi","xturixi","ltsurixi","xtsurixi","lturilyi","xturilyi","ltsurilyi","xtsurilyi","lturixyi","xturixyi","ltsurixyi","xtsurixyi"],"っりゅ":["rryu","rrilyu","rrixyu","lturyu","xturyu","ltsuryu","xtsuryu","lturilyu","xturilyu","ltsurilyu","xtsurilyu","lturixyu","xturixyu","ltsurixyu","xtsurixyu"],"っりぇ":["rrye","rrile","rrixe","rrilye","rrixye","lturye","xturye","ltsurye","xtsurye","lturile","xturile","ltsurile","xtsurile","lturixe","xturixe","ltsurixe","xtsurixe","lturilye","xturilye","ltsurilye","xtsurilye","lturixye","xturixye","ltsurixye","xtsurixye"],"っりょ":["rryo","rrilyo","rrixyo","lturyo","xturyo","ltsuryo","xtsuryo","lturilyo","xturilyo","ltsurilyo","xtsurilyo","lturixyo","xturixyo","ltsurixyo","xtsurixyo"],"ー":["-"],"、":["",""],"。":["."],"0":["0"],"1":["1"],"2":["2"],"3":["3"],"4":["4"],"5":["5"],"6":["6"],"7":["7"],"8":["8"],"9":["9"],"a":["a"],"b":["b"],"c":["c"],"d":["d"],"e":["e"],"f":["f"],"g":["g"],"h":["h"],"i":["i"],"j":["j"],"k":["k"],"l":["l"],"m":["m"],"n":["n"],"o":["o"],"p":["p"],"q":["q"],"r":["r"],"s":["s"],"t":["t"],"u":["u"],"v":["v"],"w":["w"],"x":["x"],"y":["y"],"z":["z"],"A":["A"],"B":["B"],"C":["C"],"D":["D"],"E":["E"],"F":["F"],"G":["G"],"H":["H"],"I":["I"],"J":["J"],"K":["K"],"L":["L"],"M":["M"],"N":["N"],"O":["O"],"P":["P"],"Q":["Q"],"R":["R"],"S":["S"],"T":["T"],"U":["U"],"V":["V"],"W":["W"],"X":["X"],"Y":["Y"],"Z":["Z"],"んa":["nna","xna"],"んb":["nnb","xnb"],"んc":["nnc","xnc"],"んd":["nnd","xnd"],"んe":["nne","xne"],"んf":["nnf","xnf"],"んg":["nng","xng"],"んh":["nnh","xnh"],"んi":["nni","xni"],"んj":["nnj","xnj"],"んk":["nnk","xnk"],"んl":["nnl","xnl"],"んm":["nnm","xnm"],"んn":["nnn","xnn"],"んo":["nno","xno"],"んp":["nnp","xnp"],"んq":["nnq","xnq"],"んr":["nnr","xnr"],"んs":["nns","xns"],"んt":["nnt","xnt"],"んu":["nnu","xnu"],"んv":["nnv","xnv"],"んw":["nnw","xnw"],"んx":["nnx","xnx"],"んy":["nny","xny"],"んz":["nnz","xnz"],"んA":["nnA","xnA"],"んB":["nnB","xnB"],"んC":["nnC","xnC"],"んD":["nnD","xnD"],"んE":["nnE","xnE"],"んF":["nnF","xnF"],"んG":["nnG","xnG"],"んH":["nnH","xnH"],"んI":["nnI","xnI"],"んJ":["nnJ","xnJ"],"んK":["nnK","xnK"],"んL":["nnL","xnL"],"んM":["nnM","xnM"],"んN":["nnN","xnN"],"んO":["nnO","xnO"],"んP":["nnP","xnP"],"んQ":["nnQ","xnQ"],"んR":["nnR","xnR"],"んS":["nnS","xnS"],"んT":["nnT","xnT"],"んU":["nnU","xnU"],"んV":["nnV","xnV"],"んW":["nnW","xnW"],"んX":["nnX","xnX"],"んY":["nnY","xnY"],"んZ":["nnZ","xnZ"]," ":[" "],"-":["-"],",":["",""],".":["."],";":[";"],":":[":"],"[":["["],"]":["]"],"@":["@"],"/":["/"],"!":["!"],"！":["!"],"?":["?"],"？":["?"],"#":["#"],"$":["$"],"%":["%"],"&":["&"],"\\'":["\\'"],"(":["("],")":[")"],"=":["="],"~":["~"],"|":["|"],"`":["`"],"{":["{"],"+":["+"],"*":["*"],"<":["<"],">":[">"],"_":["_"]};
+const JA_WORDS=[["ka","蚊","か"],["ke","毛","け"],["su","巣","す"],["e","絵","え"],["i","胃","い"],["ha","歯","は"],["go","五","ご"],["ko","子","こ"],["se","背","せ"],["me","目","め"],["hi","火","ひ"],["wa","輪","わ"],["te","手","て"],["ta","田","た"],["ne","根","ね"],["no","野","の"],["ni","荷","に"],["mi","実","み"],["ki","木","き"],["kai","貝","かい"],["isi","石","いし"],["usi","牛","うし"],["oka","丘","おか"],["asi","足","あし"],["sio","塩","しお"],["kan","缶","かん"],["ken","剣","けん"],["koe","声","こえ"],["oto","音","おと"],["ito","糸","いと"],["ame","雨","あめ"],["utu","打つ","うつ"],["iti","一","いち"],["koi","鯉","こい"],["ana","穴","あな"],["san","三","さん"],["ita","板","いた"],["uta","歌","うた"],["mae","前","まえ"],["awa","泡","あわ"],["man","万","まん"],["zou","象","ぞう"],["ten","点","てん"],["sen","千","せん"],["ami","網","あみ"],["ima","今","いま"],["gin","銀","ぎん"],["ani","兄","あに"],["ine","稲","いね"],["hon","本","ほん"],["ude","腕","うで"],["kin","金","きん"],["umi","海","うみ"],["siro","白","しろ"],["siai","試合","しあい"],["haha","母","はは"],["hosi","星","ほし"],["hasi","箸","はし"],["kagi","鍵","かぎ"],["sora","空","そら"],["kuri","栗","くり"],["kuro","黒","くろ"],["kusa","草","くさ"],["kasa","傘","かさ"],["naka","中","なか"],["hama","浜","はま"],["heya","部屋","へや"],["take","竹","たけ"],["mado","窓","まど"],["kutu","靴","くつ"],["haru","春","はる"],["hiru","昼","ひる"],["kage","影","かげ"],["hana","花","はな"],["saru","猿","さる"],["wasi","鷲","わし"],["hane","羽","はね"],["kawa","川","かわ"],["roku","六","ろく"],["yama","山","やま"],["hare","晴れ","はれ"],["kata","肩","かた"],["utau","歌う","うたう"],["maru","丸","まる"],["yoru","夜","よる"],["egao","笑顔","えがお"],["koya","小屋","こや"],["aizu","合図","あいず"],["sara","皿","さら"],["yane","屋根","やね"],["tobu","飛ぶ","とぶ"],["mati","町","まち"],["sima","島","しま"],["matu","松","まつ"],["kami","紙","かみ"],["kyou","今日","きょう"],["nana","七","なな"],["natu","夏","なつ"],["nisi","西","にし"],["migi","右","みぎ"],["tane","種","たね"],["mori","森","もり"],["kabe","壁","かべ"],["tabi","旅","たび"],["yami","闇","やみ"],["fude","筆","ふで"],["sika","鹿","しか"],["miti","道","みち"],["kisi","岸","きし"],["moji","文字","もじ"],["tate","盾","たて"],["ehon","絵本","えほん"],["hone","骨","ほね"],["niwa","庭","にわ"],["mizu","水","みず"],["kiri","霧","きり"],["tani","谷","たに"],["tika","地下","ちか"],["yuka","床","ゆか"],["omoi","重い","おもい"],["musi","虫","むし"],["kuma","熊","くま"],["hiza","膝","ひざ"],["kyuu","九","きゅう"],["tume","爪","つめ"],["kaze","風","かぜ"],["mura","村","むら"],["momo","桃","もも"],["niku","肉","にく"],["sekai","世界","せかい"],["saigo","最後","さいご"],["akari","灯り","あかり"],["koisi","小石","こいし"],["itigo","苺","いちご"],["tokei","時計","とけい"],["toufu","豆腐","とうふ"],["usagi","兎","うさぎ"],["dango","団子","だんご"],["bousi","帽子","ぼうし"],["asobu","遊ぶ","あそぶ"],["senro","線路","せんろ"],["tukue","机","つくえ"],["yasai","野菜","やさい"],["asita","明日","あした"],["arasi","嵐","あらし"],["kouen","公園","こうえん"],["satou","砂糖","さとう"],["yowai","弱い","よわい"],["atama","頭","あたま"],["iwaba","岩場","いわば"],["mirai","未来","みらい"],["tanbo","田んぼ","たんぼ"],["suika","西瓜","すいか"],["onsen","温泉","おんせん"],["tikai","近い","ちかい"],["jikan","時間","じかん"],["kiiro","黄色","きいろ"],["taiko","太鼓","たいこ"],["kuuki","空気","くうき"],["tenki","天気","てんき"],["jinja","神社","じんじゃ"],["utyuu","宇宙","うちゅう"],["honoo","炎","ほのお"],["kippu","切符","きっぷ"],["sumou","相撲","すもう"],["kinjo","近所","きんじょ"],["hasiru","走る","はしる"],["sougen","草原","そうげん"],["midori","緑","みどり"],["otouto","弟","おとうと"],["gakkou","学校","がっこう"],["asagao","朝顔","あさがお"],["kotoba","言葉","ことば"],["kagami","鏡","かがみ"],["fuurin","風鈴","ふうりん"],["taiyou","太陽","たいよう"],["tetyou","手帳","てちょう"],["tubomi","蕾","つぼみ"],["hizasi","日差し","ひざし"],["daikon","大根","だいこん"],["kumori","曇り","くもり"],["namiki","並木","なみき"],["hazumu","弾む","はずむ"],["asayake","朝焼け","あさやけ"],["kyousitu","教室","きょうしつ"],["hosizora","星空","ほしぞら"],["takusan","沢山","たくさん"],["sakamiti","坂道","さかみち"],["mayonaka","真夜中","まよなか"],["hakusyu","拍手","はくしゅ"],["himawari","向日葵","ひまわり"],["mainiti","毎日","まいにち"],["tikamiti","近道","ちかみち"],["kesigomu","消しゴム","けしごむ"],["ganjitu","元日","がんじつ"],["mijikai","短い","みじかい"],["tanpopo","蒲公英","たんぽぽ"],["hikouki","飛行機","ひこうき"],["mizuumi","湖","みずうみ"]];
+const JA_GAR=[["sukosi","少し","すこし"],["hasiru","走る","はしる"],["fukuro","袋","ふくろ"],["kaidan","階段","かいだん"],["kotori","小鳥","ことり"],["nakama","仲間","なかま"],["makura","枕","まくら"],["suitou","水筒","すいとう"],["kokage","木陰","こかげ"],["asioto","足音","あしおと"],["sougen","草原","そうげん"],["haneru","跳ねる","はねる"],["karada","体","からだ"],["utagoe","歌声","うたごえ"],["midori","緑","みどり"],["otouto","弟","おとうと"],["maturi","祭り","まつり"],["modoru","戻る","もどる"],["gakkou","学校","がっこう"],["asagao","朝顔","あさがお"],["hareru","晴れる","はれる"],["taifuu","台風","たいふう"],["ryouri","料理","りょうり"],["uresii","嬉しい","うれしい"],["kotoba","言葉","ことば"],["syoubu","勝負","しょうぶ"],["tamago","玉子","たまご"],["hiroba","広場","ひろば"],["hanabi","花火","はなび"],["wakaba","若葉","わかば"],["hotaru","蛍","ほたる"],["genkan","玄関","げんかん"],["mawaru","回る","まわる"],["syasin","写真","しゃしん"],["tubame","燕","つばめ"],["kagami","鏡","かがみ"],["suberu","滑る","すべる"],["mamoru","守る","まもる"],["yozora","夜空","よぞら"],["itiban","一番","いちばん"],["ongaku","音楽","おんがく"],["namida","涙","なみだ"],["madobe","窓辺","まどべ"],["fuurin","風鈴","ふうりん"],["taiyou","太陽","たいよう"],["senbei","煎餅","せんべい"],["nemoto","根元","ねもと"],["ginkou","銀行","ぎんこう"],["tetyou","手帳","てちょう"],["kiroku","記録","きろく"],["densya","電車","でんしゃ"],["deguti","出口","でぐち"],["fusuma","襖","ふすま"],["hikari","光","ひかり"],["hikaru","光る","ひかる"],["tegami","手紙","てがみ"],["nohara","野原","のはら"],["komiti","小道","こみち"],["simizu","清水","しみず"],["bentou","弁当","べんとう"],["enpitu","鉛筆","えんぴつ"],["hituji","羊","ひつじ"],["kemuri","煙","けむり"],["imouto","妹","いもうと"],["tubomi","蕾","つぼみ"],["hizasi","日差し","ひざし"],["kuruma","車","くるま"],["yureru","揺れる","ゆれる"],["minato","港","みなと"],["byouin","病院","びょういん"],["suzume","雀","すずめ"],["yukata","浴衣","ゆかた"],["kokyuu","呼吸","こきゅう"],["nemuke","眠気","ねむけ"],["nemuru","眠る","ねむる"],["daikon","大根","だいこん"],["kesiki","景色","けしき"],["minori","実り","みのり"],["kingyo","金魚","きんぎょ"],["momiji","紅葉","もみじ"],["kumori","曇り","くもり"],["minami","南","みなみ"],["hanbun","半分","はんぶん"],["omoide","思い出","おもいで"],["nimotu","荷物","にもつ"],["sinbun","新聞","しんぶん"],["susumu","進む","すすむ"],["kitune","狐","きつね"],["namiki","並木","なみき"],["tanuki","狸","たぬき"],["hazumu","弾む","はずむ"]];
+const JA_MAP={};for(const [r,ja,kana] of JA_WORDS.concat(JA_GAR))JA_MAP[r]={ja,kana};
+function jaOpts(k,i){const o=[];for(const L of [3,2,1]){const t=k.substr(i,L);if(t.length<L||!JA_ROMA[t])continue;for(const r of JA_ROMA[t]){if(/[xl]/.test(r)&&!/^[^xl]/.test(r)&&t.length>1)continue;if(t==='ん'&&r==='n'&&i+1<k.length){const nx=[k.substr(i+1,2),k[i+1]].filter(x=>JA_ROMA[x]);if(!nx.length||nx.some(x=>JA_ROMA[x].some(q=>/^[aiueoyn]/.test(q))))continue}o.push([L,r])}}return o}
+const _jaS={};function jaShort(k){if(_jaS[k])return _jaS[k];const n=k.length,b=Array(n+1).fill(null);b[n]='';for(let i=n-1;i>=0;i--)for(const [L,r] of jaOpts(k,i)){const t=b[i+L];if(t!=null&&(b[i]==null||r.length+t.length<b[i].length))b[i]=r+t}return _jaS[k]=b}
+// 打ちかけ inp に合う打ち方のうち、いちばん短いもの（合わなければ null）
+function jaGuide(k,inp){const sh=jaShort(k),memo={};const rec=(p,i)=>{const key=p+','+i;if(key in memo)return memo[key];let best=null;
+ if(i>=inp.length)best=sh[p];else if(p<k.length)for(const [L,r] of jaOpts(k,p)){const rem=inp.slice(i);let c=null;if(rem.startsWith(r)){const t=rec(p+L,i+r.length);if(t!=null)c=r+t}else if(r.startsWith(rem)&&sh[p+L]!=null)c=r+sh[p+L];if(c!=null&&(best==null||c.length<best.length))best=c}
+ return memo[key]=best};return rec(0,0)}
+function jaExact(k,inp){const memo={};const rec=(p,i)=>{if(p===k.length)return i===inp.length;const key=p+','+i;if(key in memo)return memo[key];let ok=false;for(const [L,r] of jaOpts(k,p))if(inp.startsWith(r,i)&&rec(p+L,i+r.length)){ok=true;break}return memo[key]=ok};return rec(0,0)}
+// 画面に出す打ち方：打ちかけに合う部分まではその打ち方、間違えた文字から先はそこまでに合う打ち方で
+function jaTarget(k,inp){let j=inp.length;while(j>0&&jaGuide(k,inp.slice(0,j))==null)j--;return jaGuide(k,inp.slice(0,j))||jaShort(k)[0]}
+/* 言語は自分と相手で別々（S.lang、2026-12-18：英語対日本語のテスト用）。かな入力は自分が日本語のときだけ（D.input==='kana'） */
+const sj=(S,w)=>!!(S&&S.lang==='ja'&&JA_MAP[w]);
+const km=S=>!!(S&&S.isP&&S.lang==='ja'&&D.input==='kana');
+const kanaOf=w=>JA_MAP[w]?JA_MAP[w].kana:w;
+// かなの途中判定：最後の1文字は、濁点・半濁点・小さい字を付ける前の字でもよい（か→が、は→ぱ、や→ゃ、つ→っ など）
+const KV={};for(const [a,b] of ['かが','きぎ','くぐ','けげ','こご','さざ','しじ','すず','せぜ','そぞ','ただ','ちぢ','つづ','てで','とど','はばぱ','ひびぴ','ふぶぷ','へべぺ','ほぼぽ','うゔぅ','あぁ','いぃ','えぇ','おぉ','やゃ','ゆゅ','よょ','つっ','わゎ'].map(x=>[x[0],x.slice(1)]))KV[a]=(KV[a]||'')+b;
+const DAK={},HAN={};for(const x of ['かが','きぎ','くぐ','けげ','こご','さざ','しじ','すず','せぜ','そぞ','ただ','ちぢ','つづ','てで','とど','はば','ひび','ふぶ','へべ','ほぼ','うゔ'])DAK[x[0]]=x[1];for(const x of ['はぱ','ひぴ','ふぷ','へぺ','ほぽ'])HAN[x[0]]=x[1];
+const kanaJoin=v=>v.replace(/(.)[\u309B\u3099]/g,(m,a)=>DAK[a]||a).replace(/(.)[\u309C\u309A]/g,(m,a)=>HAN[a]||a);
+const kanaOk=(t,p)=>{if(!p)return true;if(p.length>t.length||p.slice(0,-1)!==t.slice(0,p.length-1))return false;const a=p[p.length-1],b=t[p.length-1];return a===b||(KV[a]||'').includes(b)};
+const tgtOf=(S,w,inp)=>km(S)?kanaOf(w):sj(S,w)?jaTarget(JA_MAP[w].kana,inp):w;
+const wordOk=(S,w,inp)=>km(S)?inp===kanaOf(w):sj(S,w)?jaExact(JA_MAP[w].kana,inp):inp===w;
+const kj=(S,w)=>sj(S,w)&&!km(S)?`<span class="kj">${esc(JA_MAP[w].kana)}</span>`:''; // 読み（ひらがな）。ローマ字入力の自分の帯だけ
+const isJa=w=>sj(G&&G.P,w); // 自分の単語が日本語か（チュートリアルなど自分だけの判定に）
+const JA_WL=JA_WORDS.map(x=>x[0]);
+const GBL_JA={};for(const [r] of JA_WORDS)(GBL_JA[r.length]=GBL_JA[r.length]||[]).push(r);
+const LANG={en:{WL:COMMON,GAR:null,GB:null},ja:{WL:null,GAR:null,GB:null}};
+function garWord(L,i){const s=G.gseq[L]||(G.gseq[L]=[]),A=L==='ja'?JA_GAR.map(x=>x[0]):GAR;while(s.length<=i){let w;do{w=A[Math.floor(G.grng()*A.length)]}while(s.length&&w===s[s.length-1]);s.push(w)}return s[i]}
 
 /* ===== storage ===== */
 const KEY='keystorm-en-v2';
-let D={lv:2,sfx:true,click:false,motion:'smooth',hist:[]};
+let D={lv:2,sfx:true,click:false,motion:'smooth',su:'kpm',lang:'en',input:'romaji',olang:'en',hist:[]};
+// 速さの表示の単位（設定で切り替え）：kpm＝正しく打った keys／分、wpm＝kpm÷5。記録は wpm で保存している
+const SU=()=>D.su==='wpm'?'wpm':'kpm',sp=k=>D.su==='wpm'?k/5:k;
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)D={...D,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
 
@@ -513,9 +571,18 @@ const A={c:null,
 
 /* ===== 雨の環境音：試合中ずっと鳴る小雨のざわめき＋ときどき近くの雨粒。強さ 0〜3（PACE 1・PACE 2 以降・嵐）。あくまで背景なので小さめ ===== */
 const Amb={s:null,g:null,lv:0,tm:0,
+ /* ストーム中の遠い雷鳴（2026-12-18）：低いゴロゴロを鳴らし続け、6秒ほどの周期でゆっくりうねらせる。
+    稲妻の直前のゴロゴロ（約1.1秒）と雷の音の前後は小さくして、重なって聞こえないようにする */
+ rs:null,rg:null,
+ rumOn(on){const c=A.c;if(!c||this.ron===on)return;this.ron=on;if(on&&!this.rs){const d=6,b=c.createBuffer(1,c.sampleRate*d,c.sampleRate),a=b.getChannelData(0);let x=0;for(let i=0;i<a.length;i++){x=x*.995+(Math.random()*2-1)*.005;a[i]=x*14}
+   const sN=c.createBufferSource();sN.buffer=b;sN.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=150;const g=c.createGain();g.gain.value=.0001;
+   const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=.16;lg.gain.value=.35;const sw=c.createGain();sw.gain.value=.65;lfo.connect(lg).connect(sw.gain);
+   sN.connect(f).connect(sw).connect(g).connect(c.destination);sN.start();lfo.start();this.rs=sN;this.rg=g;this.rl=lfo}
+  this.rumLv(on?1:0)},
+ rumLv(k){if(!this.rg||!A.c)return;const v=D.sfx?[.0001,.05,.012][k]:.0001;if(this.rk===k&&this.rv===v)return;this.rk=k;this.rv=v;this.rg.gain.setTargetAtTime(v,A.c.currentTime,k===2?.25:.9)},
  start(){const c=A.c;if(!c||this.s)return;const d=4,b=c.createBuffer(2,c.sampleRate*d,c.sampleRate);for(let ch=0;ch<2;ch++){const a=b.getChannelData(ch);let b0=0,b1=0,b2=0;for(let i=0;i<a.length;i++){const w=Math.random()*2-1;b0=.99765*b0+w*.099;b1=.963*b1+w*.2965;b2=.57*b2+w*1.0526;a[i]=(b0+b1+b2+w*.1848)*.18}}
   const s=c.createBufferSource();s.buffer=b;s.loop=true;const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=500;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;const g=c.createGain();g.gain.value=.0001;s.connect(hp).connect(lp).connect(g).connect(c.destination);s.start();this.s=s;this.g=g},
- set(lv){if(lv===this.lv||!A.c)return;this.start();if(!this.g)return;this.lv=lv;const v=[0,.016,.026,.042][lv];this.g.gain.setTargetAtTime(Math.max(.0001,v),A.c.currentTime,.8);clearInterval(this.tm);
+ set(lv){this.rumOn(lv===3);if(lv===this.lv||!A.c)return;this.start();if(!this.g)return;this.lv=lv;const v=[0,.016,.026,.042][lv];this.g.gain.setTargetAtTime(Math.max(.0001,v),A.c.currentTime,.8);clearInterval(this.tm);
   if(lv)this.tm=setInterval(()=>{if(Math.random()<[0,.25,.45,.7][this.lv]){const f=1700+Math.random()*1500;A.tt(f,f*1.3,.02,.003+this.lv*.0015,'sine')}},120)}};
 /* ===== levels (wpm + tactics) ===== */
 const LV=[
@@ -535,23 +602,44 @@ const myWpm=()=>{const h=D.hist.slice(0,5);return h.length?Math.round(h.reduce((
 const recLv=()=>{const w=myWpm();if(!w)return -1;let b=0;LV.forEach((l,i)=>{if(Math.abs(l.wpm-w)<Math.abs(LV[b].wpm-w))b=i});return b};
 
 /* ===== rules ===== */
-const MAXQ=20,PEND=3,PTS_PER_WORD=3,MINQ=4,PREV=3,KEEP=30,DECAY=.08,STORM_T=40,STORM_M=1.5,GAR_M=1;
-const mult=c=>Math.min(2.5,1+.1*Math.max(0,c-1));
+// 段階2（2026-12-18）：たまり・チャージ・攻撃をすべて keys（スペース込みの打鍵数）で数える。1語＝5 keys の換算で、負けの線 100 keys（20語）、チャージの区切り 50 keys（10語）。
+// 打った keys がそのままチャージになり、撃つとそのまま（×コンボ・×攻撃倍率）相手に届く。もとの仕様（words）は backup_before_keys.html
+const TICK=5,KEYS=w=>w.length+1;
+const MAXQ=100,PEND=3,PTS_PER_WORD=1,MINQ=4,PREV=3,KEEP=50,DECAY=.08,STORM_T=40,STORM_M=1.5,GAR_M=1;
+const mult=c=>Math.min(1.5,1+.1*Math.max(0,c-1)); // コンボ倍率：1語ごとに+0.1、上限×1.5（2026-12-18：×2.5だと序盤のミス1回で決着しやすかったため下げた）
 const toWords=p=>Math.max(1,Math.round(p/PTS_PER_WORD));
-const wmul=()=>G&&!G.tut&&G.t>=STORM_T?STORM_M:1;
+// 攻撃の倍率は PACE ごとに上がる（撃つ瞬間の倍率をかける）。0秒×1.0、20秒×1.25、40秒（嵐）×1.5、60秒×2、80秒×3、100秒から×4
+const PACE_M=[1,1.25,1.5,2,3,4];
+const ATK_T=10; // 攻撃倍率は10秒ごとに上がる（雨の PACE は20秒ごとのまま。2026-12-18）
+const paceMul=()=>G&&!G.tut?PACE_M[Math.min(PACE_M.length-1,Math.floor(G.t/ATK_T))]:1;
+const fmtM=m=>{const t=String(m);return t.includes('.')?t:t+'.0'};
+// チャージ c を今撃ったときに送れる語数（1語未満の端数は次のチャージに持ち越す）
+const attW=c=>Math.floor(Math.max(0,c)*paceMul()/PTS_PER_WORD+1e-9);
+const wmul=()=>1; // 倍率は撃つときにかけるので、着水時にはかけない
 const landWords=p=>Math.round(p/PTS_PER_WORD*wmul());
 let G=null;
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function seqWord(i){const s=G.seq;while(s.length<=i){let w;do{w=COMMON[Math.floor(G.rng()*COMMON.length)]}while(s.length&&w===s[s.length-1]);s.push(w)}return s[i]}
+const WLOf=L=>L==='ja'?JA_WL:COMMON;
+function seqWord(L,i){const s=G.seq[L]||(G.seq[L]=[]),A=WLOf(L);while(s.length<=i){let w;do{w=A[Math.floor(G.rng()*A.length)]}while(s.length&&w===s[s.length-1]);s.push(w)}return s[i]}
 function mkSide(isP){return {isP,q:[],seqI:0,inp:'',charge:0,chain:0,pend:[],maxFire:0,sent:0,recv:0,offs:0,counters:0,fires:0,keys:0,good:0,chars:0,words:0,miss:0,qh:[[0,0]],rk:0,ek:0,sec:[],fev:[],cc:[0,0,0,0],dirty:true,done:[],base:0,off:null}}
-const debt=S=>S.q.reduce((a,x)=>a+(x.d?1:0),0);
-function filler(S){S.q.push({w:seqWord(S.seqI++),g:false,d:false});S.dirty=true}
+const debt=S=>S.q.reduce((a,x)=>a+(x.d?KEYS(x.w):0),0); // たまり＝たまっている単語の keys の合計
+function filler(S){S.q.push({w:seqWord(S.lang,S.seqI++),g:false,d:false});S.dirty=true}
 function refill(S){while(S.q.length<MINQ)filler(S)}
+const GBL={};for(const w of COMMON)(GBL[w.length]=GBL[w.length]||[]).push(w);
+function addGarKeys(S,n){n+=S.gc||0;S.gc=0;while(n>0){if(n===1){S.gc=1;break}const L=n>=9||n===7?6:n===8?3:n-1;const GB=S.lang==='ja'?GBL_JA:GBL,LL=GB[L]?L:Object.keys(GB).map(Number).filter(x=>x<=L).pop(),w=L===6?garWord(S.lang,S.garI=(S.garI||0)+1):GB[LL][Math.floor(G.grng()*GB[LL].length)];S.q.push({w,g:true,d:true});n-=L+1}S.dirty=true}
+// 雨の単語は2人で共通の列から（k番目の雨は2人とも同じ単語＝同じ keys。2026-12-18）
+const RAIN_GAP=PREV+3; // 見えるのは今の単語と次の3語。雨はそれより2語ぶん余白をとり、今の単語から数えて7語目以降に入れる
+// k番目の雨は、英語の単語の長さの分布から長さを1つ決め（2人で共通）、それぞれの言語でその長さの単語を選ぶ。言語が違っても同じ keys、同じ言語なら同じ単語
+function byLen(L){const o={};for(const w of WLOf(L))(o[w.length]=o[w.length]||[]).push(w);return o}
+const BYLEN={en:byLen('en'),ja:null};
+function rainSeq(L,i){const s=G.rseq;while(s.length<=i){const len=COMMON[Math.floor(G.rrng()*COMMON.length)].length;s.push({len,r:G.rrng()})}const e=s[i],T=BYLEN[L]||(BYLEN[L]=byLen(L));let n=e.len;for(let d=0;d<10&&!T[n];d++)n=T[e.len-d]?e.len-d:T[e.len+d]?e.len+d:n;const A=T[n];return A[Math.floor(e.r*A.length)]}
 function addDebt(S,gar){
- if(gar){const it={w:GAR[Math.floor(Math.random()*GAR.length)],g:true,d:true};S.q.push(it);S.dirty=true;return it}
- const f=S.q.findIndex((x,i)=>i>=1&&!x.d);let it;
- if(f>=0){it=S.q[f];it.d=true}
- else{it={w:seqWord(S.seqI++),g:false,d:true};S.q.push(it)}
+ if(gar){const it={w:garWord(S.lang,S.garI=(S.garI||0)+1),g:true,d:true};S.q.push(it);S.dirty=true;return it}
+ // 雨：2人で共通の列の次の単語を、画面に見えない位置（今の単語の後ろ RAIN_GAP 語目以降）に差し込む（2026-12-18）。
+ // 見えている単語（今の単語＋次の PREV 語）は決して入れ替えない。速い人が先を見ていても変わらないよう、見える範囲の外にさらに余白をとる
+ while(S.q.length<RAIN_GAP)filler(S);
+ const it={w:rainSeq(S.lang,S.ri=(S.ri||0)+1),g:false,d:true},f=S.q.findIndex((x,i)=>i>=RAIN_GAP&&!x.d);
+ if(f>=0)S.q.splice(f,0,it);else S.q.push(it);
  S.dirty=true;return it;
 }
 // Time-based words fall like raindrops. The word only joins the pile (and the bar only shrinks) when the drop lands.
@@ -569,7 +657,7 @@ function rainWord(S){
  d.innerHTML=`<svg width="10" height="38" viewBox="0 0 10 38" style="transform:rotate(${ang}deg);transform-origin:50% 86%"><path d="M5 15.88C6.13 20.42 7.31 22.65 8.98 27.55A4.2 4.2 0 1 1 1.02 27.55C2.69 22.65 3.87 20.42 5 15.88Z" fill="#a8cdee"/></svg>`;
  d.style.left=x+'px';d.style.top=y+'px';fx.appendChild(d);
  d.animate([{transform:`translate(${-dx}px,${-H}px)`,opacity:0},{transform:`translate(${-dx*.92}px,${-H*.92}px)`,opacity:1,offset:.08},{transform:'translate(0,0)',opacity:1}],{duration:RAIN_T*1000,easing:'linear'}).onfinish=()=>{
-  d.remove();if(G!==g||g.over)return;addDebt(S,false);drawRow(S);FX.paint(x-cell/2,x+cell/2,'#a8cdee',.55);if(S.isP)A.rain();}; // 着水音は自分の雨だけ
+  d.remove();if(G!==g||g.over)return;addDebt(S,false);drawRow(S);FX.paint(x-cell*2.5,x+cell*2.5,'#a8cdee',.55);if(S.isP)A.rain();}; // 着水音は自分の雨だけ
 }
 
 /* ===== fire / landing / block effects on one overlay canvas =====
@@ -578,7 +666,7 @@ function rainWord(S){
    blocker's colour from the far end back to the surface. Bigger attacks: more drops, a push of the gauge, a shake. */
 // しずくの形（B-1）：半径1の丸の中心が原点、尖りが上。尾の線は丸に接する点でつなぐ
 const TEAR=new Path2D('M0 -3.1C.27 -2.02 .55 -1.49 .95 -.32A1 1 0 1 1 -.95 -.32C-.55 -1.49 -.27 -2.02 0 -3.1Z');
-const tierOf=w=>w<5?0:w<10?1:2;
+const tierOf=w=>w<25?0:w<50?1:2; // keys
 function fxPendSnap(S){const r=rect('#tw'),u=r.width/(MAXQ*2),cap=MAXQ-Math.min(MAXQ,debt(S)),ks=chunkList(S,cap,0);
  const tip=S.isP?r.left+(MAXQ-cap)*u:r.right-(MAXQ-cap)*u,dir=S.isP?1:-1;
  return {tip,dir,u,top:r.top,h:r.height,tot:ks.reduce((a,k)=>a+k.w,0),fill:ks.length?ks[0].e*ks[0].w:0,ends:ks.filter(k=>k.pv>0).map(k=>k.a+k.w)}}
@@ -684,7 +772,7 @@ function sky(dt){
  // 入力帯・ゲージ・チャージの線の上は雨筋を消して読みやすく
  for(const sel of ['#tapeP','#tapeC','#tw','#clP','#clC']){const e=$(sel);if(!e)continue;const r=e.getBoundingClientRect();X.clearRect(r.left-12,r.top-8,r.width+24,r.height+16)}
  // 稲妻：画面の左右の端に、枝分かれしてちらつく光
- if(G&&G.storm&&!G.over&&!G.tut){SKY.next-=dt;if(SKY.next<=0){SKY.next=6+Math.random()*6;A.rumble(.07);const g=G;setTimeout(()=>{if(G!==g||!G.storm||G.over)return;lightning(Math.random()<.5?-1:1,false);A.tv=.13;A.thunder();stormFlash(.12)},1000)}}
+ if(G&&G.storm&&!G.over&&!G.tut){SKY.next-=dt;Amb.rumLv(SKY.next<1.4||performance.now()-(SKY.lastT||0)<1800?2:1);if(SKY.next<=0){SKY.next=6+Math.random()*6;A.rumble(.07);const g=G;setTimeout(()=>{if(G!==g||!G.storm||G.over)return;lightning(Math.random()<.5?-1:1,false);A.tv=.13;A.thunder();SKY.lastT=performance.now();stormFlash(.12)},1000)}}
  SKY.bolts=SKY.bolts.filter(b=>(b.t+=dt)<b.life);
  for(const b of SKY.bolts){const k=b.t/b.life,a=k<.15?1:k<.3?.35:k<.45?.9:Math.max(0,1-(k-.45)/.55);
   X.save();X.shadowColor='rgba(200,210,255,.9)';X.shadowBlur=18;X.globalAlpha=a;
@@ -699,11 +787,12 @@ function newMatch(tut){
  if(!tut){const cd=$('#cd');if(cd){cd._n=3;cd.innerHTML='<b>3</b>';cd.classList.add('on')}}
  layoutGame();requestAnimationFrame(()=>requestAnimationFrame(layoutGame));
  const lv=LV[D.lv];
- G={lv,rng:mulberry(Math.random()*1e9|0),seq:[],t:0,count:tut?0:3,over:false,supT:0,warnT:0,storm:false};
+ G={lv,rng:mulberry(Math.random()*1e9|0),grng:mulberry(Math.random()*1e9|0),rrng:mulberry(Math.random()*1e9|0),seq:{},gseq:{},rseq:[],t:0,count:tut?0:3,over:false,supT:0,warnT:0,storm:false,lang:D.lang==='ja'?'ja':'en'};document.body.classList.toggle('ja',G.lang==='ja'&&D.input!=='kana');
  hideTut();$('#tri')&&($('#tri').innerHTML='');
- G.P=mkSide(true);G.C=mkSide(false);
+ G.P=mkSide(true);G.C=mkSide(false);G.P.lang=G.lang;G.C.lang=tut?G.lang:(D.olang==='ja'?'ja':'en'); // 相手の言語は設定で（チュートリアルは自分と同じ）
+ G.P.kb='';$('#tapeP').classList.toggle('kana',km(G.P));if(km(G.P))imeFocus();
  // 開始時から5語たまった状態にする（打つとゲージが回復することに気づけるように）
- for(const S of [G.P,G.C]){refill(S);for(let i=0;i<START_D;i++)addDebt(S,false);S.qh=[[0,START_D]]}
+ for(const S of [G.P,G.C]){refill(S);for(let i=0;i<START_D;i++)addDebt(S,false);S.qh=[[0,debt(S)]]}
  G.bot=new Bot(G.C,lv);
  G.cname=tut?'practice':lv.n.toLowerCase();
  for(const S of [G.P,G.C])S.off=null;
@@ -713,33 +802,34 @@ function newMatch(tut){
 }
 const opp=S=>S===G.P?G.C:G.P;
 // 追加ペース：24語/分から20秒ごとに+25語/分（段階的・上限なし）
-const START_D=5,PACE_T=20,PACE0=24,PACE_D=25,paceLv=()=>G.tut?1:Math.floor(G.t/PACE_T)+1,rate=()=>PACE0+(paceLv()-1)*PACE_D,iv=()=>60/rate();
+const START_D=5,PACE_T=20,PACE0=25,PACE_D=25, /* 雨：最初1分に25語、20秒ごとに+25語（ちょうど ×1・×2・×3…。2026-12-18） */paceLv=()=>G.tut?1:Math.floor(G.t/PACE_T)+1,rate=()=>PACE0+(paceLv()-1)*PACE_D,iv=()=>60/rate();
 
 /* confirm current word (space/enter) */
 function confirm(S){
- const it=S.q[0],ok=S.inp===it.w;
+ const it=S.q[0],ok=wordOk(S,it.w,S.inp),tg=tgtOf(S,it.w,S.inp);
  S.keys++;if(ok)S.good++;
  if(ok){
   S.chain++;S.words++;S.chars+=it.w.length+1;
-  const add=Math.max(1,Math.round(it.w.length*(it.g?GAR_M:1)*mult(S.chain)));
+  const add=KEYS(it.w)*(it.g?GAR_M:1)*mult(S.chain); // コンボ倍率（1語ごとに+0.1、最大×1.5）。撃っても受け止めても残り、ミスでだけ×1.0に戻る（2026-12-18 ②）
   const before=S.charge;S.charge+=add;(S.gains=S.gains||[]).push([G.t,add]);
-  if(S.isP)gainFlash(before,S.charge,it.g,S.chain);
-  if(S.isP)A.charge(S.chain);
+  if(S.isP)gainFlash(before,S.charge,it.g,1);
+  if(S.isP)A.charge(Math.min(30,Math.floor(S.charge*.6)));
  }else{
-  S.chain=0;S.miss++;
-  if(S.charge>0){const before=S.charge,lost=Math.ceil(S.charge/2);S.charge-=lost;missFx(S,S.charge,before)}
+  S.chain=0;S.miss++; // ミス：コンボが×1.0に戻り、チャージが半分になる
+  if(S.charge>0){const before=S.charge,lost=S.charge/2;S.charge-=lost;missFx(S,S.charge,before)}
   pop(S.isP?'#clP':'#clC','miss','#ff6b6b');
   if(S.isP)A.miss();
  }
- {const a=S.inp,w=it.w;for(let i=0;i<Math.min(a.length,w.length);i++)S.cc[a[i]===w[i]?0:1]++;S.cc[2]+=Math.max(0,a.length-w.length);S.cc[3]+=Math.max(0,w.length-a.length);S.cc[0]++} // 文字数の内訳：正しい・間違い・余分・抜け（確定のスペースは正しいに数える）
- S.done.push({w:it.w,g:it.g,ok,typed:S.inp});
+ {const a=S.inp,w=tg;for(let i=0;i<Math.min(a.length,w.length);i++)S.cc[a[i]===w[i]?0:1]++;S.cc[2]+=Math.max(0,a.length-w.length);S.cc[3]+=Math.max(0,w.length-a.length);S.cc[0]++} // 文字数の内訳：正しい・間違い・余分・抜け（確定のスペースは正しいに数える）
+ S.done.push({w:ok?(sj(S,it.w)?S.inp:it.w):tg,g:it.g,ok,typed:S.inp,k:it.w});S.kb=''; // 日本語は、打った打ち方（間違いは合う打ち方）で残す
  S.q.shift();S.inp='';refill(S);S.dirty=true;
 }
 function fire(S){
  if(S.charge<=0)return;
- const O=opp(S);let p=Math.round(S.charge),off=0;
+ const pm=paceMul(),sw=attW(S.charge);if(sw<1)return; // 1語分に満たないときは撃てない
+ const O=opp(S);let p=sw*PTS_PER_WORD,off=0;
  const before=S.pend.length?fxPendSnap(S):null;
- S.charge=0;S.chain=0;S.fires++;
+ S.charge=Math.max(0,(S.charge*pm/PTS_PER_WORD-sw)*PTS_PER_WORD/pm);S.fires++; // たまった量×倍率を送り、1語に満たない端数は次のチャージに持ち越す
  while(p>0&&S.pend.length){const x=S.pend[0],u=Math.min(p,x.p);x.p-=u;p-=u;off+=u;if(x.p<=0)S.pend.shift()}
  FX.lineFlash(S);
  if(!G.tut)S.fev.push([G.t,p>0,off>0]); // リザルトの帯：発射（余りが攻撃になったか・受け止めたか）
@@ -748,14 +838,14 @@ function fire(S){
   const start=visW(O);
   const it={p,t:PEND,born:G.t,arrived:false};O.pend.push(it);S.sent+=landWords(p);S.maxFire=Math.max(S.maxFire,landWords(p));
   bolt(S,O,p,it);FX.shoot(S,O,start,landWords(p));
-  if(landWords(p)>=10)pop(O.isP?'#tlP':'#tlC',`${landWords(p)}-word attack`,O.isP?TRI_IN:TRI_OUT,'strong');
+  if(landWords(p)>=50)pop(O.isP?'#tlP':'#tlC',`${landWords(p)}-key attack`,O.isP?TRI_IN:TRI_OUT,'strong');
  }
 }
 function land(S,x){
  const n=landWords(x.p);if(n<=0)return;
- for(let i=0;i<n;i++)addDebt(S,true);
+ addGarKeys(S,n);
  S.recv+=n;S.dirty=true;
- pop(S.isP?'#tlP':'#tlC',`+${n} words`,S.isP?TRI_IN:TRI_OUT);
+ pop(S.isP?'#tlP':'#tlC',`+${n} keys`,S.isP?TRI_IN:TRI_OUT);
  const el=S.isP?$('#tapeP'):$('#tapeC');el.classList.remove('shk');void el.offsetWidth;el.classList.add('shk');
  if(S.isP){A.land();flyChunk(n)}
 }
@@ -773,22 +863,46 @@ function dropFx(){
 }
 
 /* ===== player input ===== */
+/* ===== かな入力（2026-12-18）：見えない入力欄で日本語入力（IME）の入力中の文字を読む。monkeytype の japanese hiragana と違い、Enter で確定しなくても打った分がそのまま入る。
+   スペース＝単語の確定（変換させないよう入力欄をいったん外して戻す）、Enter＝撃つ。keys は単語ごとに「いちばん短いローマ字の打鍵数」で数える ===== */
+function imeFocus(){const t=$('#ime');if(t&&document.activeElement!==t){t.value='';t.focus({preventScroll:true})}}
+function imeReset(){const t=$('#ime');if(!t)return;G&&(G.imeR=true);t.blur();t.value='';t.focus({preventScroll:true});G&&(G.imeR=false);if(G)G.P.kb=G.P.inp}
+function kanaInput(v){const S=G.P;if(!km(S)||G.over||G.count>0||(G.tut&&G.tut.talk))return;const it=S.q[0],t=kanaOf(it.w);v=kanaJoin(v.replace(/[^\u3041-\u3096\u30fc\u3099-\u309c]/g,'')).replace(/[\u3099-\u309c]/g,'');
+ if(v.length>t.length+6)v=v.slice(0,t.length+6);
+ if(v!==S.inp){if(v.length>S.inp.length||(v.length===S.inp.length&&v.length)){const n=Math.max(1,v.length-S.inp.length);for(let i=0;i<n;i++){S.keys++;const p=v.slice(0,v.length-n+i+1);if(kanaOk(t,p))S.good++;else S.ek++}A.click()}S.inp=v;drawRow(S)}}
+function imeInit(){const t=$('#ime');if(!t)return;
+ t.addEventListener('compositionstart',()=>{if(G)G.P.kb=G.P.inp});
+ t.addEventListener('compositionupdate',e=>{if(!G||G.imeR)return;const d=e.data||'';kanaInput(G.P.kb+d);
+  // 入力中の文字がかなだけ（ローマ字の打ちかけがない）なら、すぐ取り込んで日本語入力側の未確定を空にする。
+  // こうすると Enter・スペースを押したときに未確定の文字がなく、1回で撃つ・確定できる（キーが届かないブラウザでも）
+  if(d&&!/[a-zA-Z\uFF21-\uFF5A]/.test(d)){const S=G.P;setTimeout(()=>{if(G&&G.P===S&&km(S)){imeReset()}},0)}});
+ t.addEventListener('compositionend',e=>{if(!G||G.imeR)return;kanaInput(G.P.kb+(e.data||''));G.P.kb=G.P.inp;t.value=''});
+ t.addEventListener('input',e=>{if(!G||e.isComposing||G.imeR)return;const v=t.value;t.value='';if(v)kanaInput(G.P.inp+v);G.P.kb=G.P.inp});
+ document.addEventListener('pointerdown',()=>{if(G&&km(G.P))setTimeout(imeFocus,0)})}
+function kanaKey(e){const S=G.P,c=e.code,comp=e.isComposing||e.key==='Process';
+ if(c==='Space'){e.preventDefault();if(comp)imeReset();if(S.inp){S.rk++;confirm(S)}S.kb='';A.click();drawRow(S);return true}
+ if(c==='Enter'||c==='NumpadEnter'){e.preventDefault();if(comp)imeReset();fire(S);return true}
+ if(c==='Backspace'&&!comp){e.preventDefault();if(S.inp){S.inp=(e.ctrlKey||e.altKey||e.metaKey)?'':S.inp.slice(0,-1);S.kb=S.inp;drawRow(S)}return true}
+ if(/^(Key|Digit|Minus|Equal|Bracket|Semicolon|Quote|Backslash|Comma|Period|Slash|Intl|Backquote)/.test(c)){S.rk++;imeFocus()} // raw：実際に押したキーの数
+ return false}
 function pkey(e){
+ if(km(G.P)&&kanaKey(e))return;
  const S=G.P,k=e.key;
  if(k===' '){e.preventDefault();if(S.inp){S.rk++;confirm(S)}A.click();drawRow(S);return}
  if(k==='Enter'){e.preventDefault();fire(S);return}
  if(k==='Backspace'){e.preventDefault();if(!S.inp)return;S.inp=(e.ctrlKey||e.altKey||e.metaKey)?'':S.inp.slice(0,-1);drawRow(S);return}
  if(k.length!==1||e.ctrlKey||e.metaKey||e.altKey||!/[a-z]/i.test(k))return;
  e.preventDefault();
+ if(km(S))return; // かな入力のときはローマ字の打鍵は使わない（日本語入力をオンに）
  const w=S.q[0].w;if(S.inp.length>=w.length+6)return;
- const c=k.toLowerCase();S.keys++;S.rk++;if(c===w[S.inp.length])S.good++;else S.ek++;
+ const c=k.toLowerCase();S.keys++;S.rk++;if(sj(S,w)?(jaGuide(JA_MAP[w].kana,S.inp+c)!=null||c===jaTarget(JA_MAP[w].kana,S.inp)[S.inp.length]):c===w[S.inp.length])S.good++;else S.ek++; // 日本語は「どれかの正しい打ち方の途中になっているか」で正誤（shi でも si でも正解）。打ち間違えた後は、英語と同じく画面に出ている打ち方と同じ位置の文字なら正解
  S.inp+=c;A.click();drawRow(S);
 }
 
 /* ===== CPU ===== */
 class Bot{
  constructor(S,lv){this.S=S;this.lv=lv;this.t=0;this.next=.4+this.gap();this.fix=0;this.th=this.newTh();this.rt=0}
- newTh(){const [a,b]=this.lv.th;return a+Math.random()*(b-a)}
+ newTh(){const [a,b]=this.lv.th;return (a+Math.random()*(b-a))*5/3} // 段階の表は以前の点数で書いてあるので keys に換算
  gap(){return 60/(this.lv.wpm*5*1.12)*(.6+Math.random()*.8)}
  think(dt){
   const S=this.S,P=G.P,pend=S.pend.reduce((a,x)=>a+x.p,0);
@@ -797,9 +911,9 @@ class Bot{
    const ready=this.rt>.5+(1-this.lv.react)*1.6;
    if(ready&&(S.charge>=pend*1.1||first.t<.7+(1-this.lv.react))&&Math.random()<this.lv.react+.02){this.go();return}
   }else this.rt=0;
-  if(debt(P)+P.pend.reduce((a,x)=>a+landWords(x.p),0)>=MAXQ-3&&S.charge>=14){this.go();return}
+  if(debt(P)+P.pend.reduce((a,x)=>a+landWords(x.p),0)>=MAXQ-15&&S.charge>=23){this.go();return}
   if(S.charge>=this.th){
-   if(this.lv.reserve&&P.charge>=S.charge*.8&&P.charge>25&&S.charge<this.th*1.6)return;
+   if(this.lv.reserve&&P.charge>=S.charge*.8&&P.charge>42&&S.charge<this.th*1.6)return;
    this.go();
   }
  }
@@ -829,14 +943,14 @@ function update(dt){
  if(G.tut&&G.tut.loop)tutLoop(dt);
  if(G.tut&&G.tut.talk)return;
  G.t+=dt;
- // リザルト用：1秒ごとの wpm・raw・ミス・山
- if(!G.tut)for(const S of [G.P,G.C])while(S.sec.length<Math.floor(G.t)){const n=S.sec.length+1,pv=S._s||{rk:0,ek:0};S.sec.push({wpm:S.chars/5/(n/60),raw:(S.rk-pv.rk)/5*60,err:S.ek-pv.ek,pile:debt(S)});S._s={rk:S.rk,ek:S.ek}}
+ // リザルト用：1秒ごとの kpm・raw（どちらも keys／分）・ミス・山
+ if(!G.tut)for(const S of [G.P,G.C])while(S.sec.length<Math.floor(G.t)){const n=S.sec.length+1,pv=S._s||{rk:0,ek:0};S.sec.push({wpm:S.chars/(n/60),raw:(S.rk-pv.rk)*60,err:S.ek-pv.ek,pile:debt(S)});S._s={rk:S.rk,ek:S.ek}}
  G.supT+=dt;if((!G.tut||G.tut.supply)&&G.supT>=iv()){G.supT=0;rainWord(G.P);rainWord(G.C)}
  for(const S of [G.P,G.C])if(S.charge>KEEP)S.charge-=(S.charge-KEEP)*DECAY*dt;
  if(!G.tut&&!G.pre&&G.t>=STORM_T-5){G.pre=true;document.body.classList.add('pre')}
  if(!G.tut&&!G.rumbled&&G.t>=STORM_T-1){G.rumbled=true;A.rumble(.12)} // 嵐の1秒前からゴロゴロ
  if(!G.tut&&!G.storm&&G.t>=STORM_T){G.storm=true;stormHit()}
- {const lv=paceLv();if(G.pace!==lv){if(G.pace)paceUp();G.pace=lv}}
+ {const lv=paceLv(),pm=paceMul(),up=G.pace&&G.pace!==lv,mu=G.pm!=null&&G.pm!==pm;if(up||mu)paceUp(up,mu);G.pace=lv;G.pm=pm}
  if(!G.tut)G.bot.update(dt);
  for(const S of [G.P,G.C]){
   if(!(G.tut&&G.tut.freeze))for(const x of S.pend){x.t-=dt;if(S.isP&&!x.w1&&x.t<WARN_T&&x.arrived!==false){x.w1=true;A.soon()}}
@@ -844,7 +958,7 @@ function update(dt){
   const l=S.qh[S.qh.length-1];if(G.t-l[0]>=.5)S.qh.push([G.t,debt(S)]);
  }
  for(const S of [G.P,G.C]){S.cs=S.cs||[[0,0]];const l=S.cs[S.cs.length-1];if(G.t-l[0]>=.25)S.cs.push([G.t,S.chars])}
- const dl=debt(G.P)+pendW(G.P);G.dz=dl>=17?2:dl>=14?1:0;
+ const dl=debt(G.P)+pendW(G.P);G.dz=dl>=85?2:dl>=70?1:0;
  if(G.dz){G.warnT-=dt;if(G.warnT<=0){G.warnT=G.dz===2?.6:1;A.beat()}}else G.warnT=0;
  if(G.tut){tutTick(dt);return}
  const pOver=debt(G.P)>MAXQ,cOver=debt(G.C)>MAXQ;
@@ -859,8 +973,10 @@ function frame(ts){
 }
 
 /* ===== drawing ===== */
+// かな：最後の1文字が濁点などを付ける前の字なら、打ち途中として正しい色に
+function kletters(w,inp){let h='';for(let j=0;j<Math.max(w.length,inp.length);j++){const t=inp[j];h+=j>=w.length?`<span class="x">${esc(t)}</span>`:t==null?w[j]:(t===w[j]||(j===inp.length-1&&kanaOk(w,inp)))?`<span class="o">${esc(t===w[j]?w[j]:t)}</span>`:`<span class="b">${w[j]}</span>`}return h}
 function letters(w,inp){let h='';for(let j=0;j<Math.max(w.length,inp.length);j++){const t=inp[j];h+=j>=w.length?`<span class="x">${esc(t)}</span>`:t==null?w[j]:t===w[j]?`<span class="o">${w[j]}</span>`:`<span class="b">${w[j]}</span>`}return h}
-const dlen=d=>Math.max(d.w.length,d.typed.length);
+const dlen=d=>Math.max(d.w.length,d.typed.length); // d.w は画面に出した打ち方
 const QM=new WeakMap();
 function drawQueue(S){
  const row=S.isP?$('#qrP'):$('#qrC');if(!row)return;const sz=S.isP?14:9,gap=S.isP?4:3,pos=i=>`calc(50% + ${i*(sz+gap)-sz/2}px)`;
@@ -879,15 +995,15 @@ function drawRow(S){
  const nb=Math.max(0,S.done.length-8);
  let shift=0;for(let i=S.base;i<nb;i++)shift+=dlen(S.done[i])+1;
  const parts=[];let start=0;
- for(let i=nb;i<S.done.length;i++){const d=S.done[i];parts.push(`<span class="wd dn${d.g?' g':''}${d.ok?'':' er'}">${d.ok?d.w:letters(d.w,d.typed)}</span>`);start+=dlen(d)+1}
+ for(let i=nb;i<S.done.length;i++){const d=S.done[i];parts.push(`<span class="wd dn${d.g?' g':''}${d.ok?'':' er'}">${kj(S,d.k)}${d.ok?d.w:letters(d.w,d.typed)}</span>`);start+=dlen(d)+1}
  const it=S.q[0];
- parts.push(`<span class="wd cur${it.g?' g':''}">${letters(it.w,S.inp)}<i class="caret${S.inp?'':' idle'}" style="--c:${S.inp.length}"></i></span>`);
- for(let i=1;i<=PREV&&i<S.q.length;i++)parts.push(`<span class="wd${S.q[i].g?' g':''}">${S.q[i].w}</span>`);
+ parts.push(`<span class="wd cur${it.g?' g':''}">${kj(S,it.w)}${km(S)?kletters(kanaOf(it.w),S.inp):letters(tgtOf(S,it.w,S.inp),S.inp)}<i class="caret${S.inp?'':' idle'}" style="--c:${S.inp.length}"></i></span>`);
+ for(let i=1;i<=PREV&&i<S.q.length;i++)parts.push(`<span class="wd${S.q[i].g?' g':''}">${kj(S,S.q[i].w)}${km(S)?kanaOf(S.q[i].w):S.q[i].w}</span>`);
  const off=smooth?start+S.inp.length:start;
  if(shift&&S.off!=null&&smooth){
-  st.style.transition='none';st.innerHTML=parts.join(' ');
+  st.style.transition='none';st.innerHTML=parts.join(km(S)?'\u3000':' ');
   st.style.setProperty('--o',S.off-shift);void st.offsetWidth;st.style.transition='';
- }else st.innerHTML=parts.join(' ');
+ }else st.innerHTML=parts.join(km(S)?'\u3000':' '); // かな入力は全角（1文字＝1em）でそろえる
  st.style.setProperty('--o',off);
  S.base=nb;S.off=off;
 }
@@ -911,15 +1027,15 @@ const PM=new WeakMap();
 // 上下の縁に1語ごとの目盛り。いちばん内側の区間の端が波打つ水面
 function drawPile(S,el,on,u){
  if(!on){el.innerHTML='';return}
- const W=el.parentNode.clientWidth,cell=W/(MAXQ*2),items=S.q.filter(x=>x.d).slice(0,MAXQ),runs=[];
+ const W=el.parentNode.clientWidth,cell=W/(MAXQ*2),items=S.q.filter(x=>x.d),runs=[];
  // 打つ順番ではなく種類ごとにまとめる：ふつうの水はいつも外側、相手の色の水はその内側（水面側）
- {const nG=items.filter(x=>x.g).length,nN=items.length-nG;if(nN)runs.push({g:false,n:nN});if(nG)runs.push({g:true,n:nG})}
+ {const nG=Math.min(MAXQ,items.filter(x=>x.g).reduce((a,x)=>a+KEYS(x.w),0)),nN=Math.min(MAXQ-nG,items.filter(x=>!x.g).reduce((a,x)=>a+KEYS(x.w),0));if(nN)runs.push({g:false,n:nN});if(nG)runs.push({g:true,n:nG})}
  while(el.children.length<runs.length){const e=document.createElement('i');e.className='wt';el.appendChild(e)}
  while(el.children.length>runs.length)el.lastElementChild.remove();
  el.style.setProperty('--cell',cell+'px');
  let a=0;runs.forEach((r,k)=>{const e=el.children[k],x=S.isP?a*cell:W-(a+r.n)*cell;
   e.className='wt'+(r.g?' g':'')+(k===runs.length-1?' sf':'');e.style.left=x+'px';e.style.width=r.n*cell+'px';a+=r.n});
- const n=items.length;if(S._pn!=null&&n>S._pn&&el.lastElementChild&&!RM&&el.lastElementChild.animate)el.lastElementChild.animate([{filter:'brightness(1.9)'},{filter:'brightness(1)'}],{duration:320,easing:'ease-out'});
+ const n=debt(S);if(S._pn!=null&&n>S._pn&&el.lastElementChild&&!RM&&el.lastElementChild.animate)el.lastElementChild.animate([{filter:'brightness(1.9)'},{filter:'brightness(1)'}],{duration:320,easing:'ease-out'});
  S._pn=n;
 }
 // 時間で足される単語：ゲージの上から尾を引いて降ってくる雨粒。PACEが上がるほど速く、尾が長く
@@ -963,10 +1079,10 @@ function tug(P,C,myW,rest){
  hin.innerHTML=hP;hout.innerHTML=hC;
  // 目盛り：水＋満ちた部分だけ見せる
  const rP=on?tP+fP:0,rC=on?(100-tC)+fC:0;
- {const W=w.clientWidth,cell=W/(MAXQ*2),ew=W/2;w.style.setProperty('--cell',cell+'px');
+ {const W=w.clientWidth,cell=W/(MAXQ*2),ew=W/2;w.style.setProperty('--cell',cell*TICK+'px'); // 目盛りは 5 keys ごと（片側20個）
   tkP.style.clipPath=`inset(0 ${Math.max(0,ew-rP/100*W)}px 0 0)`;tkC.style.clipPath=`inset(0 0 0 ${Math.max(0,ew-rC/100*W)}px)`}
  set(pjE,tC-(vC+pj)*u,pj*u);pjE.style.visibility=pj>0?'':'hidden';
- {const e=w.querySelector('.pjp'),rC=Math.max(0,C.charge-C.pend.reduce((a,x)=>a+x.p,0)),pq=on?Math.min(capP-vP,landWords(rC)):0;
+ {const e=w.querySelector('.pjp'),rC=Math.max(0,C.charge*paceMul()-C.pend.reduce((a,x)=>a+x.p,0)),pq=on?Math.min(capP-vP,Math.floor(rC/PTS_PER_WORD+1e-9)):0;
   set(e,tP+vP*u,pq*u);e.style.visibility=pq>0?'':'hidden'}
  md.style.visibility=on?'':'hidden';
  // 撃てば削りきれるときの外枠は廃止（ゲージの暗い赤の予測で十分に読めるため）
@@ -999,26 +1115,29 @@ function leaking(S){
 }
 function recent(S){const c=S.cs||[[0,0]];let r=c[0];for(let i=c.length-1;i>=0;i--){if(G.t-c[i][0]>=8){r=c[i];break}}const dt=G.t-r[0];return dt>.5?(S.chars-r[1])/dt:0}
 function stormHit(){
- document.body.classList.add('storm');A.tv=.28;A.thunder();
+ document.body.classList.add('storm');A.tv=.28;A.thunder();SKY.lastT=performance.now();
  // A：予測・攻撃の表示が1.5倍に伸びて一度光る（伸びは表示更新で自然に起きる）
  for(const e of $$('.tw .pj,.tw .hzs.out')){e.classList.remove('sb');void e.offsetWidth;e.classList.add('sb')}
  // B：ゲージ中央に「×1.5」を1秒ほど出す
- {const r=rect('#tw');note(r.left+r.width/2,r.top-22,'storm ×'+STORM_M,'#cdbfff',{strong:true})}
+ pop('#clP','shot ×'+fmtM(paceMul()),'#ffd23f'); // 嵐の知らせも同じ場所に黄色で（2026-12-18）
  if(RM)return;lightning(-1,true);lightning(1,true);SKY.next=7;stormFlash(.3);
 }
-function paceUp(){
- if(Math.abs(G.t-STORM_T)>.5)A.pace(); // 嵐と同時（40秒）は雷だけにするconst e=$('.top .pc');if(e){e.classList.remove('up');void e.offsetWidth;e.classList.add('up')}
- // 嵐と重なるときは「×1.5」とぶつからないようゲージの上に出す
- // 上部のPACEの札のすぐ下に出す（ゲージ付近の相手のmissと重ならないように）
- const pc=$('.top .pc');if(pc){const r=pc.getBoundingClientRect();note(r.left+r.width/2,r.bottom+14,'pace up','#ffd23f')}
+function paceUp(up,mu){
+ // 知らせは ready／miss と同じ場所（自分のチャージの線の上）に、黄色で。嵐（40秒）は stormHit が出す
+ if(Math.abs(G.t-STORM_T)<=.5)return;
+ A.pace(); // 雨が速くなる段階（20秒ごと）も、倍率が上がる段階（10秒ごと）も音は鳴らす
+ // 文字の知らせは攻撃倍率が上がったときの「shot ×M」だけ（2026-12-18）。雨が速くなったことは上部の pace と音・雷で分かるので出さない
+ if(!mu)return;
+ pop('#clP','shot ×'+fmtM(paceMul()),'#ffd23f');
 }
 function drawHud(){
  const P=G.P,C=G.C;
- const myW=landWords(P.charge),opW=landWords(C.charge),pwP=pendW(P),pwC=pendW(C);
- const rest=Math.max(0,Math.round((Math.max(0,P.charge-P.pend.reduce((a,x)=>a+x.p,0)))/PTS_PER_WORD*wmul()));
+ const myW=attW(P.charge),opW=attW(C.charge),pwP=pendW(P),pwC=pendW(C),labW=Math.floor(P.charge/PTS_PER_WORD+1e-9);
+ const rest=Math.max(0,Math.floor((P.charge*paceMul()-P.pend.reduce((a,x)=>a+x.p,0))/PTS_PER_WORD+1e-9));
  tug(P,C,myW,rest);
  cline('#clP',P.charge,P);cline('#clC',C.charge,C);
- {const m=mult(Math.max(1,P.chain)),e=$('#mxP'),wt=P.charge>=KEEP*2?2:P.charge>KEEP+.5?1:0,t='×'+m.toFixed(1)+' · '+myW+' words';if(e.textContent!==t||e._wt!==wt){const up=parseFloat(e.textContent.slice(1))<m,wup=wt>(e._wt||0);e._wt=wt;e.innerHTML=`<span class="num">×${m.toFixed(1)}</span> · <span class="wd w${wt}"><span class="num" style="margin-right:${wt?((wt===2?.5:.3)*.6*String(myW).length).toFixed(2):0}em">${myW}</span> words</span>`;if(wup&&!RM){const w=e.querySelector('.wd');w.animate&&w.animate([{transform:'scale(1.6)'},{transform:'scale(1)'}],{duration:380,easing:'cubic-bezier(.2,1.6,.4,1)'})}e.classList.toggle('hi',m>1);if(up&&!RM&&e.animate)e.animate([{transform:'translateY(-50%) scale(1.35)'},{transform:'translateY(-50%) scale(1)'}],{duration:220,easing:'ease-out'})}}
+ {const m=mult(Math.max(1,P.chain)),W=labW,e=$('#mxP'),wt=P.charge>=KEEP*2?2:P.charge>KEEP+.5?1:0,t='×'+m.toFixed(1)+' · '+W+' keys';if(e.textContent!==t||e._wt!==wt){const up=e._m!=null&&e._m<m,wup=wt>(e._wt||0);e._wt=wt;e._m=m;e.innerHTML=`<span class="num">×${m.toFixed(1)}</span> · <span class="wd w${wt}"><span class="num" style="margin-right:${wt?((wt===2?.5:.3)*.6*String(W).length).toFixed(2):0}em">${W}</span> keys</span>`;if(wup&&!RM){const w=e.querySelector('.wd');w.animate&&w.animate([{transform:'scale(1.6)'},{transform:'scale(1)'}],{duration:380,easing:'cubic-bezier(.2,1.6,.4,1)'})}e.classList.toggle('hi',m>1);if(up&&!RM&&e.animate)e.animate([{transform:'translateY(-50%) scale(1.35)'},{transform:'translateY(-50%) scale(1)'}],{duration:220,easing:'ease-out'})}} // コンボ倍率と、倍率をかける前の語数（添付の版の表示。2026-12-18）
+ {const m=paceMul(),e=$('#atN'),t='×'+fmtM(m);if(e&&e.textContent!==t){const up=e._m!=null&&e._m<m;e._m=m;e.textContent=t;if(up&&!RM&&e.animate)e.animate([{transform:'scale(1.8)',color:'#fff',textShadow:'0 0 14px rgba(255,210,63,.95)'},{transform:'scale(1)',color:'',textShadow:'0 0 0 rgba(255,210,63,0)'}],{duration:900,easing:'cubic-bezier(.2,1.4,.4,1)'})}} // 攻撃倍率（PACE）
  {const ov=P.charge>KEEP+.5,c=$('#clP'),cr=$('#tapeP .caret');
   if(ov&&!P._ov&&c){A.cross();pop('#clP','ready','#eceef2');if(!RM){const em=c.querySelector('em');em.classList.remove('fx');void em.offsetWidth;em.classList.add('fx');
    c.classList.remove('rdy');void c.offsetWidth;c.classList.add('rdy'); // 区切りを超えた瞬間：線全体が白く光る（miss の赤とは別の色）
@@ -1038,9 +1157,9 @@ function drawHud(){
   el.innerHTML=`<span class="cks">${ck}</span>`;
   el.classList.toggle('urgent',first.t<WARN_T)}
  const t=G.t;$('#tm').textContent=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
- $('#pcN').textContent=paceLv();
+ $('#pcN').textContent='×'+paceLv(); // 雨の速さ（最初の何倍か）
   if(G.t-(G.spdT??-9)>=1){G.spdT=Math.floor(G.t);
-  for(const [X,a,b] of [[P,'#wpmP','#accP'],[C,'#wpmC','#accC']]){$(a).textContent=G.t>.5?Math.round(X.chars/5/(G.t/60)):0;$(b).innerHTML=`<span class="num">${X.keys?Math.round(X.good/X.keys*100):100}%</span> acc`}}
+  for(const [X,a,b] of [[P,'#wpmP','#accP'],[C,'#wpmC','#accC']]){$(a).textContent=G.t>.5?Math.round(sp(X.chars/(G.t/60))):0;$(b).innerHTML=`<span class="num">${X.keys?Math.round(X.good/X.keys*100):100}%</span> acc`}}
 }
 
 /* ===== effects ===== */
@@ -1087,68 +1206,68 @@ function bolt(S,O,p,it){if(it)it.arrived=true}
 function end(win){
  G.over=true;G.res=!!win;drawHud();$('#vig').className='vig';document.body.classList.remove('pre','storm');const P=G.P,C=G.C,T=Math.max(1,G.t);
  for(const S of [P,C])S.qh.push([T,Math.min(debt(S),MAXQ+1)]);
- const wpm=Math.round(P.chars/5/(T/60)),acc=P.keys?Math.round(P.good/P.keys*100):0;
+ const wpm=Math.round(P.chars/5/(T/60)),kpm=Math.round(P.chars/(T/60)),acc=P.keys?Math.round(P.good/P.keys*100):0;
  D.hist.unshift({win,wpm,acc,lv:G.lv.n});D.hist.length=Math.min(D.hist.length,30);save();
  A.end(win);
  const i=LV.indexOf(G.lv);
- const adv=win?(i<LV.length-1?`Next, try ${LV[i+1].n} (~${LV[i+1].wpm} wpm).`:'You beat the strongest opponent.'):(P.recv>P.sent?'Fire with Enter before an attack lands to block it. Charge over 30 drains, so don\'t hoard it.':'Big charges also risk being halved by a miss. When your opponent\'s pile passes 15, go for the finishing shot.');
- const oppW=Math.round(C.chars/5/(T/60)),oppA=C.keys?Math.round(C.good/C.keys*100):0;
- const raws=P.sec.map(x=>x.raw),rawAvg=Math.round(P.rk/5/(T/60));
+ const adv=win?(i<LV.length-1?`Next, try ${LV[i+1].n} (~${Math.round(sp(LV[i+1].wpm*5))} ${SU()}).`:'You beat the strongest opponent.'):(P.recv>P.sent?'Fire with Enter before an attack lands to block it. Charge over 50 keys drains, so don\'t hoard it.':'Big charges also risk being halved by a miss. When your opponent\'s pile passes 75 keys, go for the finishing shot.');
+ const oppW=Math.round(C.chars/(T/60)),oppA=C.keys?Math.round(C.good/C.keys*100):0;
+ const raws=P.sec.map(x=>x.raw),rawAvg=Math.round(P.rk/(T/60));
  const mean=raws.length?raws.reduce((a,b)=>a+b,0)/raws.length:0,sd=raws.length?Math.sqrt(raws.reduce((a,b)=>a+(b-mean)**2,0)/raws.length):0;
  const cov=mean?sd/mean:0,cons=Math.max(0,Math.round(100*(1-Math.tanh(cov+cov**3/3+cov**5/5)))); // monkeytype と同じ consistency
  const tm=`${Math.floor(T/60)}:${String(Math.floor(T%60)).padStart(2,'0')}`;
- G.rd={T,win,P,C};
+ G.rd={T,win,P,C,spdHtml:()=>{const r=$('#resRaw');if(r)r.textContent=Math.round(sp(rawAvg));const o=$('#resOpp');if(o)o.textContent=Math.round(sp(G.lv.wpm*5))+' '+SU();return `<div class="rlbl">${SU()}</div><div class="rpair"><b>${Math.round(sp(kpm))}</b><span>${Math.round(sp(oppW))}</span></div>`}};
  const wc=win?'var(--you)':'var(--err)',wb=win?'rgba(76,201,240,.12)':'rgba(255,77,77,.13)';
- const st=[['opponent',`<div class="o">${esc(G.lv.n)}<br><span style="display:inline-block;margin-top:3px">${G.lv.wpm} wpm</span></div>`],['raw',rawAvg],['characters',`<span title="correct / incorrect / extra / missed">${P.cc.join('/')}</span>`],['consistency',cons+'%'],['time',tm],['sent',P.sent],['taken',P.recv],['blocked',Math.round(P.offs/PTS_PER_WORD)],['biggest attack',P.maxFire]];
+ const st=[['opponent',`<div class="o">${esc(G.lv.n)}<br><span id="resOpp" style="display:inline-block;margin-top:3px">${Math.round(sp(G.lv.wpm*5))} ${SU()}</span></div>`],['raw',`<span id="resRaw">${Math.round(sp(rawAvg))}</span>`],['characters',`<span title="correct / incorrect / extra / missed">${P.cc.join('/')}</span>`],['consistency',cons+'%'],['time',tm],['sent',P.sent],['taken',P.recv],['blocked',Math.round(P.offs/PTS_PER_WORD)],['biggest attack',P.maxFire]];
  $('#resBox').innerHTML=`<div class="rgrid">
   <div><span class="rbadge" style="background:${wb};color:${wc}">● you ${win?'win':'lose'}</span>
-   <div style="margin-top:24px"><div class="rlbl">wpm</div><div class="rpair"><b>${wpm}</b><span>${oppW}</span></div><div class="rlbl">acc</div><div class="rpair"><b>${acc}%</b><span>${oppA}%</span></div></div>
+   <div style="margin-top:24px"><div id="resKpm"><div class="rlbl">${SU()}</div><div class="rpair"><b>${Math.round(sp(kpm))}</b><span>${Math.round(sp(oppW))}</span></div></div><div class="rlbl">acc</div><div class="rpair"><b>${acc}%</b><span>${oppA}%</span></div></div>
    <div style="font-size:12px;color:var(--dim);margin-top:-6px"><span style="color:var(--you)">you</span> · <span style="color:var(--cpu)">opponent</span></div></div>
   <div style="min-width:0"><div id="resChart"></div><div id="resStrip"></div>
    <div class="rlg" id="resLg"></div></div>
  </div>
  <div class="rst">${st.map(([l,v])=>`<div><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}</div>
  <div class="rkeys"><button id="again"><kbd>tab</kbd>again</button><button id="toMenu"><kbd>esc</kbd>menu</button><span>${esc(adv)}</span></div>`;
- setTimeout(()=>{$('#result').classList.add('on');drawResult()},800);
+ {const g=G;setTimeout(()=>{if(G!==g)return;$('#result').classList.add('on');drawResult()},800)} // 0.8秒の間に Tab でやり直す・Esc で戻ったときは出さない（新しい試合の上に空のリザルトが出ないように）
 }
-/* リザルトのグラフ：wpm（青）・raw（灰）・相手の wpm（ピンク）・ミス（赤い×、右の目盛り）。嵐の開始と PACE の切れ目は点線 */
+/* リザルトのグラフ：kpm（青）・raw（灰）・相手の kpm（ピンク）・ミス（赤い×、右の目盛り）。嵐の開始と PACE の切れ目は点線 */
 const TEARD='M0 -3.1C.27 -2.02 .55 -1.49 .95 -.32A1 1 0 1 1 -.95 -.32C-.55 -1.49 -.27 -2.02 0 -3.1Z';
 const rDrop=(x,y,z,c,down,head)=>{const k=head?.55:1.05;return `<path transform="translate(${x} ${y+(down?-k*z:k*z)}) rotate(${down?180:0}) scale(${z})" d="${TEARD}" fill="${c}"/>`};
 function drawResult(){
  const R=G&&G.rd;if(!R)return;const box=$('#resChart');if(!box)return;
- const {T,P,C}=R,W=Math.max(320,box.clientWidth),M=78,MR=40,n=P.sec.length;if(!n){box.innerHTML='';return}
- const wpm=P.sec.map(x=>x.wpm),raw=P.sec.map(x=>x.raw),err=P.sec.map(x=>x.err),cw=C.sec.map(x=>x.wpm),cerr=C.sec.map(x=>x.err);
- const H=262,t=24,b=30,ymax=Math.max(40,Math.ceil(Math.max(...raw,...wpm,...cw)/40)*40),emax=Math.max(4,Math.ceil(Math.max(...err,...cerr)/2)*2);
+ const {T,P,C}=R,W=Math.max(240,box.clientWidth),M=78,MR=40,n=P.sec.length;if(!n){box.innerHTML='';return}
+ const wpm=P.sec.map(x=>sp(x.wpm)),raw=P.sec.map(x=>sp(x.raw)),err=P.sec.map(x=>x.err),cw=C.sec.map(x=>sp(x.wpm)),cerr=C.sec.map(x=>x.err);
+ const H=262,t=24,b=30,u5=D.su==='wpm'?5:1,ystep=(Math.max(...raw,...wpm,...cw)*u5>1200?400:200)/u5,ymax=Math.max(200/u5,Math.ceil(Math.max(...raw,...wpm,...cw)/ystep)*ystep),emax=Math.max(4,Math.ceil(Math.max(...err,...cerr)/2)*2);
  const X=s=>M+(W-M-MR)*(n<2?0:(s-1)/(n-1)),Y=v=>t+(H-t-b)*(1-v/ymax),YE=v=>t+(H-t-b)*(1-v/emax);
  const pl=(a,c,w)=>`<polyline fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" points="${a.map((v,i)=>X(i+1).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`;
  const mono="font-family=\"Roboto Mono\"";let g='';
- for(let v=0;v<=ymax;v+=40)g+=`<line x1="${M}" x2="${W-MR}" y1="${Y(v)}" y2="${Y(v)}" stroke="#262a33"/><text x="${M-10}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="#5b616e" ${mono}>${v}</text>`;
+ for(let v=0;v<=ymax;v+=ystep)g+=`<line x1="${M}" x2="${W-MR}" y1="${Y(v)}" y2="${Y(v)}" stroke="#262a33"/><text x="${M-10}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="#5b616e" ${mono}>${v}</text>`;
  for(let s=PACE_T;s<n;s+=PACE_T)if(s!==STORM_T)g+=`<line x1="${X(s)}" x2="${X(s)}" y1="${t}" y2="${H-b}" stroke="#30343f" stroke-dasharray="2 4"/>`;
  if(n>=STORM_T){const x0=X(STORM_T);g+=`<text x="${x0}" y="${t-12}" text-anchor="middle" font-size="12" fill="#9aa1ad">storm</text><path d="M${x0-4} ${t-7}L${x0} ${t-2}L${x0+4} ${t-7}" fill="none" stroke="#9aa1ad" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><line x1="${x0}" x2="${x0}" y1="${t}" y2="${H-b}" stroke="#5b616e" stroke-dasharray="2 4"/>`}
  const step=n>120?30:n>60?20:10,ticks=[1];for(let s=step;s<n;s+=step)if(n-s>=step*.4)ticks.push(s);ticks.push(n);
  for(const s of ticks)g+=`<text x="${X(s)}" y="${H-b+20}" text-anchor="middle" font-size="12" fill="#5b616e" ${mono}>${s}</text>`;
  for(const v of [0,emax/2,emax])g+=`<text x="${W-MR+10}" y="${YE(v)+4}" font-size="12" fill="#5b616e" ${mono}>${v}</text>`;
- g+=`<text transform="translate(${W-MR+30} ${(t+H-b)/2}) rotate(90)" text-anchor="middle" font-size="12" fill="#5b616e">errors</text><text transform="translate(${M-40} ${(t+H-b)/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="#5b616e">words per minute</text>`;
+ g+=`<text transform="translate(${W-MR+30} ${(t+H-b)/2}) rotate(90)" text-anchor="middle" font-size="12" fill="#5b616e">errors</text><text transform="translate(${M-52} ${(t+H-b)/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="#5b616e">${D.su==='wpm'?'words':'keys'} per minute</text>`;
  g+=pl(raw,'#5b616e',1.6)+pl(cw,'rgba(255,93,143,.8)',2)+pl(wpm,'#4cc9f0',3);
  // ミス：自分は青、相手はピンクの同じ大きさの×（同じ秒に同じ数なら相手の×を少し右へずらす）
  cerr.forEach((e,i)=>{if(!e||i>=n)return;const x=X(i+1)+(err[i]===e?5:0),y=YE(e),k=3.8;g+=`<path d="M${x-k} ${y-k}L${x+k} ${y+k}M${x+k} ${y-k}L${x-k} ${y+k}" stroke="#ff5d8f" stroke-width="1.6" stroke-linecap="round"/>`});
  err.forEach((e,i)=>{if(!e)return;const x=X(i+1),y=YE(e),k=3.8;g+=`<path d="M${x-k} ${y-k}L${x+k} ${y+k}M${x+k} ${y-k}L${x-k} ${y+k}" stroke="#4cc9f0" stroke-width="1.6" stroke-linecap="round"/>`});
- box.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;font-family:'Lexend Deca'" role="img" aria-label="words per minute over time">${g}</svg>`;
+ box.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;font-family:'Lexend Deca'" role="img" aria-label="keys per minute over time">${g}</svg>`;
  // 下の帯：上の段が自分、下の段が相手。しずく＝撃った、輪＝その発射で受け止めた。背景はどちらが優勢だったか
  const SH=76,mid=SH/2,yu=mid-15,yd=mid+15,XT=tt=>M+(W-M-MR)*Math.min(1,Math.max(0,(tt-1)/Math.max(1,n-1)));
  let h=`<line x1="${M}" x2="${W-MR}" y1="${mid}" y2="${mid}" stroke="#30343f"/>`;
- const d=P.sec.map((x,i)=>(C.sec[i]?C.sec[i].pile:0)-x.pile),k=(mid-4)/14;
- const area=(sg,c)=>{let p=`M${X(1)} ${mid}`;d.forEach((v,i)=>{const vv=sg>0?Math.max(0,v):Math.min(0,v);p+=`L${X(i+1).toFixed(1)} ${(mid-Math.max(-14,Math.min(14,vv))*k).toFixed(1)}`});p+=`L${X(n)} ${mid}Z`;return `<path d="${p}" fill="${c}"/>`};
+ const d=P.sec.map((x,i)=>(C.sec[i]?C.sec[i].pile:0)-x.pile),k=(mid-4)/70;
+ const area=(sg,c)=>{let p=`M${X(1)} ${mid}`;d.forEach((v,i)=>{const vv=sg>0?Math.max(0,v):Math.min(0,v);p+=`L${X(i+1).toFixed(1)} ${(mid-Math.max(-70,Math.min(70,vv))*k).toFixed(1)}`});p+=`L${X(n)} ${mid}Z`;return `<path d="${p}" fill="${c}"/>`};
  h+=area(1,'rgba(76,201,240,.12)')+area(-1,'rgba(255,93,143,.12)');
- for(const [S,y,c,dn] of [[P,yu,'#4cc9f0',true],[C,yd,'#ff5d8f',false]])for(const [tt,a,bk] of S.fev){const x=XT(tt);if(a)h+=rDrop(x,y,3.4,c,dn,bk);if(bk)h+=`<circle cx="${x}" cy="${y}" r="10.5" fill="none" stroke="${c}" stroke-width="1.8"/>`}
+ for(const [S,y,c,dn] of [[P,yu,'#4cc9f0',true],[C,yd,'#ff5d8f',false]])for(const [tt,a,bk] of S.fev){const x=XT(tt);if(a)h+=rDrop(x,y,3.4,c,dn,true);/* しずく単体も、輪と重なるときと同じ高さに（2026-12-18） */if(bk)h+=`<circle cx="${x}" cy="${y}" r="10.5" fill="none" stroke="${c}" stroke-width="1.8"/>`}
  h+=`<text x="${M-10}" y="${yu+4}" text-anchor="end" font-size="12" fill="#4cc9f0">you</text><text x="${M-10}" y="${yd+4}" text-anchor="end" font-size="12" fill="#ff5d8f">opponent</text>`;
  $('#resStrip').innerHTML=`<svg width="${W}" height="${SH}" viewBox="0 0 ${W} ${SH}" style="display:block;margin-top:2px">${h}</svg>`;
  const ico=(inner,w=16,gap)=>`<svg width="${w}" height="16" viewBox="${-w/2} -8 ${w} 16" style="${gap?'margin-left:1px':''}">${inner}</svg>`;
  const ring=c=>`<circle r="6.2" fill="none" stroke="${c}" stroke-width="1.6"/>`;
  $('#resLg').style.marginLeft=M+'px';
  $('#resLg').innerHTML=[
-  [ico('<line x1="-7" x2="7" stroke="#4cc9f0" stroke-width="3" stroke-linecap="round"/>'),'wpm'],[ico('<line x1="-7" x2="7" stroke="#5b616e" stroke-width="2" stroke-linecap="round"/>'),'raw'],
-  [ico('<line x1="-7" x2="7" stroke="#ff5d8f" stroke-width="2" stroke-linecap="round"/>'),'opponent wpm'],[ico('<path d="M-3.8 -3.8L3.8 3.8M3.8 -3.8L-3.8 3.8" stroke="#4cc9f0" stroke-width="1.6" stroke-linecap="round"/>',11.2)+ico('<path d="M-3.8 -3.8L3.8 3.8M3.8 -3.8L-3.8 3.8" stroke="#ff5d8f" stroke-width="1.6" stroke-linecap="round"/>',11.2,1),'errors'],
+  [ico('<line x1="-7" x2="7" stroke="#4cc9f0" stroke-width="3" stroke-linecap="round"/>'),SU()],[ico('<line x1="-7" x2="7" stroke="#5b616e" stroke-width="2" stroke-linecap="round"/>'),'raw'],
+  [ico('<line x1="-7" x2="7" stroke="#ff5d8f" stroke-width="2" stroke-linecap="round"/>'),'opponent '+SU()],[ico('<path d="M-3.8 -3.8L3.8 3.8M3.8 -3.8L-3.8 3.8" stroke="#4cc9f0" stroke-width="1.6" stroke-linecap="round"/>',11.2)+ico('<path d="M-3.8 -3.8L3.8 3.8M3.8 -3.8L-3.8 3.8" stroke="#ff5d8f" stroke-width="1.6" stroke-linecap="round"/>',11.2,1),'errors'],
   [ico(rDrop(0,0,2.3,'#4cc9f0',true),9)+ico(rDrop(0,0,2.3,'#ff5d8f',false),9),'fired'],[ico(ring('#4cc9f0'))+ico(ring('#ff5d8f'),16,1),'blocked'],
   [ico(rDrop(0,0,1.9,'#4cc9f0',true,1)+ring('#4cc9f0'))+ico(rDrop(0,0,1.9,'#ff5d8f',false,1)+ring('#ff5d8f'),16,1),'fired + blocked']
  ].map(([i,l])=>`<span>${i} ${l}</span>`).join('');
@@ -1164,38 +1283,38 @@ function chart(T){
 /* ===== menu ===== */
 function drawMenu(){
  const r=recLv();
- // はしご：各段階の自分の最高 wpm と、勝ったことがあるかの印
- $('#lvls').innerHTML=LV.map((l,i)=>{const h=D.hist.filter(x=>x.lv===l.n),best=h.length?Math.max(...h.map(x=>x.wpm)):0,won=h.some(x=>x.win);
-  return `<button class="lv${h.length?' played':''}" data-lv="${i}" aria-pressed="${D.lv===i}"><b>${l.wpm}</b><span>${l.n}</span>${i===r?'<i class="fy">for you</i>':'<i></i>'}<em class="bst">${best?best+' best':''}</em><em class="won">${won?'●':''}</em></button>`}).join('');
+ // はしご：各段階の自分の最高 kpm（記録は wpm で保存、表示は×5）と、勝ったことがあるかの印
+ $('#lvls').innerHTML=LV.map((l,i)=>{const h=D.hist.filter(x=>x.lv===l.n),best=h.length?Math.round(sp(Math.max(...h.map(x=>x.wpm))*5)):0,won=h.some(x=>x.win);
+  return `<button class="lv${h.length?' played':''}" data-lv="${i}" aria-pressed="${D.lv===i}"><b>${Math.round(sp(l.wpm*5))}</b><span>${l.n}</span>${i===r?'<i class="fy">for you</i>':'<i></i>'}<em class="bst">${best?best+' best':''}</em><em class="won">${won?'●':''}</em></button>`}).join('');
 
- $('#recNote').textContent=myWpm()?`Your recent average: ~${myWpm()} wpm. Stronger opponents block and time their shots better.`:'Stronger opponents block and time their shots better.';
+ $('#recNote').textContent=myWpm()?`Your recent average: ~${Math.round(sp(myWpm()*5))} ${SU()}. Stronger opponents block and time their shots better.`:'Stronger opponents block and time their shots better.';
  $('#tutNote').textContent=D.hist.length?'Use a physical keyboard':'New here? Start with the tutorial (physical keyboard required)';
  $('#tMot').textContent='motion: '+(D.motion==='smooth'?'smooth':'instant');$('#tMot').setAttribute('aria-pressed',D.motion==='smooth');
- $('#tSfx').setAttribute('aria-pressed',D.sfx);$('#tClick').setAttribute('aria-pressed',D.click);
+ $('#tSfx').setAttribute('aria-pressed',D.sfx);$('#tClick').setAttribute('aria-pressed',D.click);$('#tUnit').textContent='speed: '+SU();$('#tLang').textContent='words: '+(D.lang==='ja'?'japanese':'english');$('#tInput').textContent='input: '+(D.input==='kana'?'kana':'romaji');$('#tInput').style.display=D.lang==='ja'?'':'none';$('#tOpp').textContent='opponent: '+(D.olang==='ja'?'japanese':'english');
 }
 /* ===== tutorial ===== */
 // talk=ゲームを止めて説明（画面を暗くし、枠で囲んで吹き出し）。task=画面はそのまま、指示どおりに操作すると進む
 const TUT=[
  {talk:1,text:'raintype is a typing duel: <b>type words to build charge, then fire it at your opponent</b>.<br>Let\'s try each control, one at a time.'},
  {task:1,at:['#tapeP'],text:'Type the word and press <b>Space to confirm</b> it.<br>Confirm 3 words.',init:T=>T.w0=G.P.words,done:T=>G.P.words-T.w0>=3},
- {talk:1,at:['#clP'],text:'Every confirmed word grows this <b>blue line: your charge</b>.<br>The longer you go without a mistake, the faster it grows.'},
+ {talk:1,at:['#clP'],text:'Every confirmed word adds its <b>keys</b> (letters + Space) to this <b>blue line: your charge</b>.<br>The longer you go without a mistake, the faster it grows: the <b>×1.0</b> next to it is your combo. Firing keeps your combo.'},
  {task:1,at:['#clP','#tapeP'],text:'Grow the line up to <b>the divider right above your cursor</b>.',done:T=>G.P.charge>=KEEP},
  {talk:1,at:['#clP'],text:'Charge past the divider <b>slowly drains away</b>.<br>Don\'t hoard it. Pick your moment to fire.'},
  {talk:1,at:['#tug'],text:'This is the <b>tug gauge</b>. The <b>water</b> at each outer end is a player\'s piled-up words: yours on the left, your opponent\'s on the right.<br>Blue and red are the room each side has left. Rising water pushes the bar toward the center; <b>clear words to push it back</b>.'},
  {talk:1,at:[{sel:'#tw',x0:.5,x1:1}],text:'See the <b>darker red</b> at the inner end of your opponent\'s bar? That\'s <b>how far your charge would cut it</b> if you fired now.<br>When your opponent has charge, <b>darker blue</b> on your bar shows the same for them.'},
- {task:1,at:['#tug','#clP'],text:'Press <b>Enter to fire</b>. Your charge becomes an attack.<br>Press Enter now.',init:T=>T.f0=G.P.fires,done:T=>G.P.fires>T.f0&&(T.ft=T.ft||T.t)&&T.t-T.ft>.6},
+ {task:1,at:['#tug','#clP'],text:'Press <b>Enter to fire</b>. Your charge flies at your opponent, <b>key for key</b>.<br>Press Enter now.',init:T=>T.f0=G.P.fires,done:T=>G.P.fires>T.f0&&(T.ft=T.ft||T.t)&&T.t-T.ft>.6},
  {talk:1,loop:1,at:[{sel:'#tw',x0:.5,x1:1}],init:T=>tutLoopStart(T),text:'Look at the <b>right end</b> of the gauge: a <b>blue tide</b> is rising out of your opponent\'s water, toward the <b>triangles</b> above and below. That\'s your attack on its way.<br>When the tide reaches the triangles (3 seconds), it <b>lands on your opponent\'s pile</b>.<br><span style="color:var(--sub);font-size:14px">(This replays. Press Enter when you\'ve got it.)</span>'},
  {talk:1,at:[{sel:'#tw',x0:.5,x1:1}],text:'Your attack landed: your opponent\'s water grew and <b>the red shrank</b>.<br>The new water is <b>blue, your color</b>. Those are the words you sent, now added to their pile.'},
- {task:1,at:['#tug'],text:'Now your opponent fires back…',init:()=>{G.C.charge=24;fire(G.C)},done:T=>T.t>.6},
+ {task:1,at:['#tug'],text:'Now your opponent fires back…',init:()=>{G.C.charge=40;fire(G.C)},done:T=>T.t>.6},
  {talk:1,at:[{sel:'#tw',x0:0,x1:.5},'#clP'],text:'Look at the <b>left end</b>: a <b>pink tide</b> is rising out of your water toward the <b>triangles</b>. That\'s an incoming attack, also shown beside your charge line.<br>When the tide reaches the triangles (3 seconds), it lands on your pile.'},
  {task:1,freeze:1,at:['#tug','#clP','#tapeP'],text:'Fire before it lands to <b>block it</b>.<br>Confirm words to build charge. When <b>the triangles fade</b>, your shot would block the whole attack: press Enter.<br><span style="color:var(--sub);font-size:14px">(Here, the tide waits until you fire.)</span>',init:T=>T.f0=G.P.fires,done:T=>G.P.fires>T.f0},
  {talk:1,at:['#tug'],text:'Firing <b>blocks incoming attacks, oldest first</b>.<br>Leftover charge flies at your opponent; whatever you can\'t block still lands.<br>When you\'re attacked, fire back before it lands.'},
  {task:1,at:['#tapeP'],text:'Now <b>make a typo on purpose</b> and press Space to confirm it anyway.',init:T=>T.m0=G.P.miss,done:T=>G.P.miss>T.m0&&(T.mt=T.mt||T.t)&&T.t-T.mt>.5},
- {talk:1,at:['#clP','#tapeP'],text:'Confirming a wrong word shows <b>miss</b> and <b>halves your charge</b>. Fix typos with Backspace.<br>When your opponent shows <b>miss</b>, their charge just dropped: <b>time to attack</b>.'},
- {talk:1,at:['#tug'],init:()=>{for(let i=Math.max(0,4-debt(G.P));i>0;i--)addDebt(G.P,false)},text:'Each tick mark in your <b>water</b> is one word, and the outermost one is your next word.<br>Over time, <b>raindrops fall on both players</b> and the water rises, pushing the bar in. Type to drain it from the outside.'},
+ {talk:1,at:['#clP','#tapeP'],text:'Confirming a wrong word shows <b>miss</b>: your combo drops back to <b>×1.0</b> and your charge is <b>halved</b>. Fix typos with Backspace.<br>When your opponent shows <b>miss</b>, their charge just dropped: <b>time to attack</b>.'},
+ {talk:1,at:['#tug'],init:()=>{for(let i=0;i<8&&debt(G.P)<20;i++)addDebt(G.P,false)},text:'Your <b>water</b> is your piled-up words, measured in keys: each tick mark is <b>5 keys</b>. The outermost word is your next word.<br>Over time, <b>raindrops fall on both players</b> and the water rises, pushing the bar in. Type to drain it from the outside.'},
  {task:1,supply:1,at:['#tug','#tapeP'],text:'Keep typing and watch the words rain in.',init:()=>{G.supT=1.6},done:T=>T.t>9},
- {talk:1,at:['.top'],text:'<b>PACE rises every 20 seconds</b>, so words fall faster and faster.<br><b>At 40 seconds the storm hits</b>: attacks land ×1.5.'},
- {talk:1,at:['#tug'],text:'Go <b>over 20 words</b> (the water reaches the center, then one more) and you lose.<br>Clear your opponent\'s red before they clear yours.'},
+ {talk:1,at:['.top'],text:'<b>PACE rises every 20 seconds</b>: the rain falls <b>×2, ×3, ×4…</b> as fast as at the start.<br>The <b>shot</b> multiplier at the top rises <b>every 10 seconds</b> and multiplies your shots: <b>×1.25</b> at 10 s, ×1.5 at 20 s, ×2 at 30 s, ×3 when the storm hits at 40 s, ×4 from 50 s.'},
+ {talk:1,at:['#tug'],text:'Go <b>over 100 keys</b> (the water passes the center) and you lose.<br>Clear your opponent\'s red before they clear yours.'},
  {talk:1,end:1,text:'That\'s the tutorial.<br>Press Enter to <b>play the CPU</b>, or Esc to return to the title.'},
 ];
 /* 見本のループ：自分の攻撃が3秒かけて三角に届き、相手のたまりに加わるところを繰り返す。
@@ -1219,7 +1338,7 @@ function tutNext(){
  drawRow(G.P);drawRow(G.C);drawHud();
  G.tut.shown=performance.now();tutShow();
 }
-function tutTick(dt){const T=G.tut,st=TUT[T.i];T.t+=dt;for(let i=G.C.q.length-1;i>=1&&debt(G.C)>12;i--)if(G.C.q[i].d){G.C.q[i].d=false;G.C.dirty=true}// 練習相手のたまりは12まで（途中で決着がつかないように）
+function tutTick(dt){const T=G.tut,st=TUT[T.i];T.t+=dt;for(let i=G.C.q.length-1;i>=1&&debt(G.C)>60;i--)if(G.C.q[i].d){G.C.q[i].d=false;G.C.dirty=true}// 練習相手のたまりは12まで（途中で決着がつかないように）
  if(st.task&&st.done&&!T.held&&st.done(T)){if(st.hold){T.held=true;T.talk=true;G.tut.shown=performance.now();tutShow()}else tutNext()}}
 function tutShow(){
  const T=G.tut,st=TUT[T.i],o=$('#tut'),f=o.firstElementChild,b=o.lastElementChild,n=TUT.length;
@@ -1252,6 +1371,9 @@ document.addEventListener('click',e=>{
  else if(t.id==='tMot'){D.motion=D.motion==='smooth'?'step':'smooth';save();drawMenu();if(G){G.P.off=G.C.off=null;drawRow(G.P);drawRow(G.C)}t.blur()}
  else if(t.id==='tSfx'){D.sfx=!D.sfx;save();drawMenu()}
  else if(t.id==='tClick'){D.click=!D.click;save();drawMenu();A.init()}
+ else if(t.id==='tLang'){D.lang=D.lang==='ja'?'en':'ja';save();drawMenu();t.blur();if(G&&!G.over&&!$('#menu').classList.contains('on'))newMatch(!!G.tut)} // 単語の言語：試合中に切り替えたら、その言語でやり直す
+ else if(t.id==='tInput'||t.id==='tOpp'){if(t.id==='tInput')D.input=D.input==='kana'?'romaji':'kana';else D.olang=D.olang==='ja'?'en':'ja';save();drawMenu();t.blur();if(G&&!G.over&&!$('#menu').classList.contains('on'))newMatch(!!G.tut)} // 入力方式・相手の言語：試合中に切り替えたらやり直す
+ else if(t.id==='tUnit'){D.su=D.su==='wpm'?'kpm':'wpm';save();drawMenu();t.blur();if(G){G.spdT=-9}if($('#result').classList.contains('on')&&G&&G.rd){const k=$('#resKpm');if(k)k.innerHTML=G.rd.spdHtml();drawResult()}}
 });
 document.addEventListener('keydown',e=>{
  const menuOn=$('#menu').classList.contains('on'),resOn=$('#result').classList.contains('on');
@@ -1266,7 +1388,9 @@ document.addEventListener('keydown',e=>{
  pkey(e);
 });
 
-function boot(d){if(d&&d.D)D={...D,...d.D};skyInit();drawMenu();requestAnimationFrame(frame)}
+function setHdr(){const h=$('header');if(h)document.documentElement.style.setProperty('--hdr',Math.ceil(h.getBoundingClientRect().height)+'px')}
+addEventListener('resize',setHdr);
+function boot(d){setHdr();imeInit();if(d&&d.D)D={...D,...d.D};skyInit();drawMenu();requestAnimationFrame(frame)}
 window.claude?.hot?.snapshot?.(()=>({D}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
