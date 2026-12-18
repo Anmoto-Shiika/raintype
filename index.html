@@ -68,6 +68,7 @@ button:focus-visible{outline:3px solid var(--caret);outline-offset:2px}
 .tape.kana{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
 .tape.you.kana{font-size:clamp(26px,3.6vw,44px)}
 .tape.kana .st{transform:translateX(calc(var(--o,0)*-1em))}
+.tape.kana .sp{letter-spacing:0}
 .tape.kana .caret{transform:translateX(calc(var(--c,0)*1em));margin-left:-.03em}
 /* 見えない入力欄は画面の左上の隅に置く：日本語入力の変換・予測の窓はここに出るので、単語の帯に重ならない（2026-12-18） */
 /* 日本語：単語の上に漢字（かな）を小さく。幅に影響しないよう絶対配置 */
@@ -810,7 +811,7 @@ function newMatch(tut){
  G={lv,rng:mulberry(Math.random()*1e9|0),grng:mulberry(Math.random()*1e9|0),rrng:mulberry(Math.random()*1e9|0),seq:{},gseq:{},rseq:[],t:0,count:tut?0:3,over:false,supT:0,warnT:0,storm:false,lang:['ja','ko'].includes(D.lang)?D.lang:'en'};document.body.classList.toggle('ja',G.lang==='ja'&&D.input!=='kana');
  hideTut();$('#tri')&&($('#tri').innerHTML='');
  G.P=mkSide(true);G.C=mkSide(false);G.P.lang=G.lang;G.C.lang=tut?G.lang:(['ja','ko'].includes(D.olang)?D.olang:'en'); // 相手の言語は設定で（チュートリアルは自分と同じ）
- G.P.kb='';$('#tapeP').classList.toggle('kana',km(G.P)||ko(G.P));$('#tapeC').classList.toggle('kana',ko(G.C)); // 全角の字（かな・ハングル）は1文字＝1emでそろえる
+ G.P.kb='';$('#tapeP').classList.toggle('kana',km(G.P)||ko(G.P));$('#tapeC').classList.toggle('kana',ko(G.C));cjkFit($('#tapeP'),ko(G.P)?'가':km(G.P)?'あ':'');cjkFit($('#tapeC'),ko(G.C)?'가':''); // 全角の字（かな・ハングル）は1文字＝1emでそろえる
  // 開始時から5語たまった状態にする（打つとゲージが回復することに気づけるように）
  for(const S of [G.P,G.C]){refill(S);for(let i=0;i<START_D;i++)addDebt(S,false);S.qh=[[0,debt(S)]]}
  G.bot=new Bot(G.C,lv);
@@ -1000,7 +1001,7 @@ function frame(ts){
 // かな：最後の1文字が濁点などを付ける前の字なら、打ち途中として正しい色に
 function kletters(w,inp){let h='';for(let j=0;j<Math.max(w.length,inp.length);j++){const t=inp[j];h+=j>=w.length?`<span class="x">${esc(t)}</span>`:t==null?w[j]:(t===w[j]||(j===inp.length-1&&kanaOk(w,inp)))?`<span class="o">${esc(t===w[j]?w[j]:t)}</span>`:`<span class="b">${w[j]}</span>`}return h}
 function letters(w,inp){let h='';for(let j=0;j<Math.max(w.length,inp.length);j++){const t=inp[j];h+=j>=w.length?`<span class="x">${esc(t)}</span>`:t==null?w[j]:t===w[j]?`<span class="o">${w[j]}</span>`:`<span class="b">${w[j]}</span>`}return h}
-const dlen=d=>Math.max(d.w.length,d.typed.length); // d.w は画面に出した打ち方
+const dlen=d=>d.ko?d.w.length:Math.max(d.w.length,d.typed.length); /* d.w は画面に出した打ち方。韓国語は打った字を出さずお題の字だけ出すので、その長さ */
 const QM=new WeakMap();
 function drawQueue(S){
  const row=S.isP?$('#qrP'):$('#qrC');if(!row)return;const sz=S.isP?14:9,gap=S.isP?4:3,pos=i=>`calc(50% + ${i*(sz+gap)-sz/2}px)`;
@@ -1012,6 +1013,11 @@ function drawQueue(S){
   e.className='qb'+(it.g?' g':'')+(i===0&&it===S.q[0]?' cur':'')+(i>=MAXQ?' over':'');e.style.left=pos(i);keep.add(e)});
  for(const e of [...row.querySelectorAll('.qb')])if(!keep.has(e))e.remove();
 }
+/* 全角の帯（かな・ハングル）：位置は「1字＝1em」で計算している。ハングルはフォントによって1字が1emより狭い（例：0.92em）ので、
+   字の間を足してちょうど1emにそろえる（そろえないと、打つほど帯が少しずつずれる） */
+function cjkFit(tape,ch){const st=tape&&tape.firstElementChild;if(!st)return;st.style.letterSpacing='';if(!ch)return;
+ const m=document.createElement('span');m.textContent=ch.repeat(10);m.style.cssText='position:absolute;visibility:hidden;white-space:pre';st.appendChild(m);
+ const w=m.getBoundingClientRect().width/10,em=parseFloat(getComputedStyle(st).fontSize);m.remove();if(em>0&&w>0&&Math.abs(em-w)>.01)st.style.letterSpacing=((em-w)/em).toFixed(4)+'em'}
 function drawRow(S){
  S.dirty=false;
  const tape=S.isP?$('#tapeP'):$('#tapeC'),st=tape.firstElementChild,smooth=D.motion==='smooth';
@@ -1025,9 +1031,9 @@ function drawRow(S){
  for(let i=1;i<=PREV&&i<S.q.length;i++)parts.push(`<span class="wd${S.q[i].g?' g':''}">${kj(S,S.q[i].w)}${km(S)?kanaOf(S.q[i].w):ko(S)?esc(KO_MAP[S.q[i].w]||S.q[i].w):S.q[i].w}</span>`);
  const off=smooth?start+cl:start;
  if(shift&&S.off!=null&&smooth){
-  st.style.transition='none';st.innerHTML=parts.join(km(S)||ko(S)?'\u3000':' ');
+  st.style.transition='none';st.innerHTML=parts.join(km(S)||ko(S)?'<span class="sp">\u3000</span>':' ');
   st.style.setProperty('--o',S.off-shift);void st.offsetWidth;st.style.transition='';
- }else st.innerHTML=parts.join(km(S)||ko(S)?'\u3000':' '); // かな入力は全角（1文字＝1em）でそろえる
+ }else st.innerHTML=parts.join(km(S)||ko(S)?'<span class="sp">\u3000</span>':' '); // かな入力は全角（1文字＝1em）でそろえる
  st.style.setProperty('--o',off);
  S.base=nb;S.off=off;
 }
